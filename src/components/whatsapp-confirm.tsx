@@ -49,6 +49,7 @@ export default function WhatsAppConfirm({
   const [hint, setHint] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
+  const [provider, setProvider] = useState<string | null>(null);
 
   async function send() {
     setBusy(true);
@@ -71,6 +72,7 @@ export default function WhatsAppConfirm({
 
       setSentTo(data.phone);
       setMode(data.mode);
+      setProvider(data.provider ?? null);
       router.refresh();
     } catch {
       setError("Network error — please try again.");
@@ -91,7 +93,7 @@ export default function WhatsAppConfirm({
           </h2>
           <p className="truncate text-xs text-slate-500">
             {configured
-              ? "Sent through the Meta WhatsApp Cloud API"
+              ? "Sent through the WhatsApp Business API"
               : "Channel not connected yet"}
           </p>
         </div>
@@ -110,16 +112,23 @@ export default function WhatsAppConfirm({
         {!configured ? (
           <div className="rounded-lg border border-dashed border-slate-300 bg-slate-50 p-4">
             <p className="text-sm leading-relaxed text-slate-600">
-              Connect a WhatsApp Business number to ask consignees directly in
-              their own WhatsApp. Set{" "}
+              Connect WhatsApp to ask consignees directly in their own app. Set{" "}
+              <code className="rounded bg-slate-200 px-1 font-mono text-xs">
+                TWILIO_ACCOUNT_SID
+              </code>{" "}
+              +{" "}
+              <code className="rounded bg-slate-200 px-1 font-mono text-xs">
+                TWILIO_AUTH_TOKEN
+              </code>
+              , or{" "}
               <code className="rounded bg-slate-200 px-1 font-mono text-xs">
                 WHATSAPP_TOKEN
               </code>{" "}
-              and{" "}
+              +{" "}
               <code className="rounded bg-slate-200 px-1 font-mono text-xs">
                 WHATSAPP_PHONE_NUMBER_ID
-              </code>{" "}
-              in the Render environment — see{" "}
+              </code>
+              , in the Render environment — see{" "}
               <code className="rounded bg-slate-200 px-1 font-mono text-xs">
                 docs/WHATSAPP.md
               </code>
@@ -179,7 +188,12 @@ export default function WhatsAppConfirm({
                 {mode && (
                   <span className="text-emerald-600/80">
                     {" "}
-                    · {mode === "interactive" ? "with reply buttons" : `as ${mode}`}
+                    ·{" "}
+                    {mode === "interactive"
+                      ? "with reply buttons"
+                      : provider === "twilio"
+                        ? "via Twilio"
+                        : "as text"}
                   </span>
                 )}
                 . Ask the customer to reply here.

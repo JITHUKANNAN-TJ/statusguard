@@ -5,6 +5,7 @@ import { rateLimit, rateLimitResponse } from "@/lib/ratelimit";
 import { whatsappSendSchema } from "@/lib/schemas";
 import { logAudit } from "@/lib/audit";
 import {
+  getProvider,
   isWhatsAppConfigured,
   normalizePhone,
   recordWhatsAppMessage,
@@ -31,7 +32,8 @@ export async function POST(request: NextRequest) {
     return Response.json(
       {
         error:
-          "WhatsApp is not configured. Set WHATSAPP_TOKEN and WHATSAPP_PHONE_NUMBER_ID in the Render environment.",
+          "WhatsApp is not configured. Set TWILIO_ACCOUNT_SID + TWILIO_AUTH_TOKEN (Twilio) " +
+          "or WHATSAPP_TOKEN + WHATSAPP_PHONE_NUMBER_ID (Meta) in the Render environment.",
         code: "NOT_CONFIGURED",
       },
       { status: 503 }
@@ -71,6 +73,8 @@ export async function POST(request: NextRequest) {
   }
 
   const firstName = shipment.consigneeName.split(" ")[0] || "there";
+  const provider = getProvider();
+  const interactive = provider === "meta";
   const prompt =
     `Hi ${firstName}! 👋 This is Blue Dart support.\n\n` +
     `Your package ${shipment.trackingId} was marked ${shipment.status.replace(/_/g, " ").toLowerCase()}.\n\n` +
@@ -78,7 +82,9 @@ export async function POST(request: NextRequest) {
     `1️⃣ Yes, I received it\n` +
     `2️⃣ No, I didn't receive it\n` +
     `3️⃣ Partially / wrong item\n\n` +
-    `Reply 1, 2 or 3 — or tap a button below.`;
+    (interactive
+      ? "Reply 1, 2 or 3 — or tap a button below."
+      : "Reply with 1, 2 or 3.");
 
   const buttons: InteractiveButton[] = [
     { id: "confirm_delivered", title: "✅ Yes, received it" },
@@ -88,7 +94,7 @@ export async function POST(request: NextRequest) {
 
   const result = await sendWhatsAppMessage(to, {
     text: prompt,
-    buttons,
+    buttons: interactive ? buttons : undefined,
     templateParam: shipment.trackingId,
   });
 
@@ -123,15 +129,32 @@ export async function POST(request: NextRequest) {
 
   return Response.json({
     ok: true,
+    provider,
     mode: result.mode,
     phone: to,
     messageId: result.messageId ?? null,
   });
 }
 
-/** Turn Meta's opaque error codes into an actionable next step. */
+/** Turn provider error codes into an actionable next step. */
 function hintFor(code: number | undefined, message: string): string {
   const text = message.toLowerCase();
+
+  // Twilio
+  if (code === 21610 || text.includes("opt out") || text.includes("opted out")) {
+    return "The recipient has opted out (sent STOP). They must send a new message to the sandbox number before you can message them again.";
+  }
+  if (code === 63024 || text.includes("session") || text.includes("24 hour")) {
+    return "The 24-hour WhatsApp session has expired — ask the recipient to send any message to the sandbox number first, then retry.";
+  }
+  if (code === 21211 || code === 21614 || text.includes("not a valid")) {
+    return "The destination number is not a valid WhatsApp number. In the Twilio sandbox the recipient must first join by messaging the sandbox number.";
+  }
+  if (code === 20404 || text.includes("account") || text.includes("authenticate")) {
+    return "Twilio rejected the credentials — check TWILIO_ACCOUNT_SID and TWILIO_AUTH_TOKEN.";
+  }
+
+  // Meta
   if (code === 131026 || code === 131030 || code === 131047 || text.includes("template")) {
     return "The 24-hour conversation window is closed. In development mode use a registered test number, or approve a template in Meta and set WHATSAPP_TEMPLATE_NAME.";
   }

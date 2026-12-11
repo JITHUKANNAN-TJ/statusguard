@@ -4,30 +4,41 @@ import { getClientIp } from "@/lib/auth";
 import { rateLimit, rateLimitResponse } from "@/lib/ratelimit";
 import { recordConfirmation, type ConfirmationResponse } from "@/lib/confirm";
 import {
-  getWhatsAppConfig,
+  getMetaConfig,
+  getTwilioConfig,
   isDuplicateInbound,
   normalizePhone,
   recordWhatsAppMessage,
   sendWhatsAppMessage,
   verifyWebhookSignature,
+  verifyTwilioSignature,
   isWebhookVerification,
 } from "@/lib/whatsapp";
 
 /**
- * Meta WhatsApp Cloud API webhook.
+ * Inbound WhatsApp webhook, shared by both providers — a single URL to
+ * configure in either console:
  *
- *  GET  — Meta's verification handshake (hub.mode / hub.verify_token / hub.challenge)
- *  POST — inbound consignee replies; matched against the shipment we messaged,
- *         recorded as a customer confirmation, and answered in-thread.
+ *   GET  — Meta's verification handshake (hub.mode / hub.verify_token / hub.challenge)
+ *   POST — consignee replies, matched against the shipment we messaged,
+ *          recorded as a customer confirmation, and answered in-thread.
  *
- * POSTs are authenticated with `x-hub-signature-256` (HMAC over the raw body
- * using the app secret) so nobody can forge confirmations or raise fake
- * exceptions by calling this URL directly.
+ * The provider is detected from the request itself (`x-twilio-signature`
+ * ⇒ Twilio, otherwise Meta) and every POST must carry that provider's valid
+ * signature, so nobody can forge confirmations or raise fake exceptions by
+ * calling this URL directly.
  */
 
 export async function GET(request: NextRequest) {
-  const config = getWhatsAppConfig();
+  const config = getMetaConfig();
   if (!config) {
+    // Twilio performs no verification handshake — nothing to answer.
+    if (getTwilioConfig()) {
+      return new Response("ok", {
+        status: 200,
+        headers: { "Content-Type": "text/plain" },
+      });
+    }
     return new Response("WhatsApp is not configured.", { status: 503 });
   }
 
@@ -40,7 +51,15 @@ export async function GET(request: NextRequest) {
 }
 
 export async function POST(request: NextRequest) {
-  const config = getWhatsAppConfig();
+  const twilioSignature = request.headers.get("x-twilio-signature");
+  if (twilioSignature) return handleTwilio(request, twilioSignature);
+  return handleMeta(request);
+}
+
+/* ---------------------------------- Meta ---------------------------------- */
+
+async function handleMeta(request: NextRequest) {
+  const config = getMetaConfig();
   if (!config) {
     return Response.json({ error: "WhatsApp is not configured." }, { status: 503 });
   }
@@ -85,6 +104,55 @@ export async function POST(request: NextRequest) {
   // Always 200 for anything we could not interpret — Meta must not retry
   // statuses, echoes or unknown message types forever.
   return Response.json({ ok: true, handled: handled.length });
+}
+
+/* --------------------------------- Twilio --------------------------------- */
+
+async function handleTwilio(request: NextRequest, signature: string) {
+  const config = getTwilioConfig();
+  if (!config) {
+    return Response.json(
+      { error: "Twilio is not configured." },
+      { status: 503 }
+    );
+  }
+
+  // Twilio sends application/x-www-form-urlencoded; the signature covers the
+  // exact URL plus every field, so parse but never re-serialise.
+  const rawBody = await request.text();
+  const params = Object.fromEntries(
+    new URLSearchParams(rawBody)
+  ) as Record<string, string>;
+
+  if (
+    !verifyTwilioSignature(signature, config.authToken, request.url, params)
+  ) {
+    return Response.json({ error: "Invalid signature." }, { status: 401 });
+  }
+
+  const limit = rateLimit(`wa-webhook:${getClientIp(request)}`, 240, 60 * 1000);
+  if (!limit.ok) return rateLimitResponse(limit);
+
+  // Delivery receipts and other status callbacks carry no From/Body.
+  const from = (params.From ?? "").replace(/^whatsapp:/, "");
+  if (!from) return Response.json({ ok: true, ignored: true });
+
+  const message: InboundMessage = {
+    from,
+    id: params.MessageSid || undefined,
+    type: "text",
+    text: { body: params.Body ?? "" },
+  };
+
+  const ip = getClientIp(request);
+  try {
+    const processed = await handleMessage(message, ip);
+    return Response.json({ ok: true, handled: processed ?? 0 });
+  } catch (error) {
+    console.error("[whatsapp] failed to process Twilio message", error);
+    // Non-2xx makes Twilio retry rather than dropping the reply.
+    return Response.json({ error: "Processing failed." }, { status: 500 });
+  }
 }
 
 /* --------------------------------- Payload -------------------------------- */

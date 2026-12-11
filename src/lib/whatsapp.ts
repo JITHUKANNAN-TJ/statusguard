@@ -3,22 +3,30 @@ import { createHmac, timingSafeEqual } from "node:crypto";
 import { prisma } from "./prisma";
 
 /**
- * Meta WhatsApp Cloud API integration.
+ * WhatsApp transport layer, supporting two providers behind one interface:
  *
- * The ops console sends the confirmation prompt to the consignee's phone and
- * the public webhook (`/api/whatsapp/webhook`) receives their reply. This
- * module owns configuration, phone normalisation, transport and webhook
- * signature verification — the routes own auth, validation and business rules.
+ *  - **Twilio** (`TWILIO_ACCOUNT_SID` + `WHATSAPP_FROM`) — easiest to start
+ *    with: the shared sandbox needs no Meta developer app or business
+ *    verification, only that the recipient has joined the sandbox.
+ *  - **Meta WhatsApp Cloud API** (`WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`)
+ *    — the native integration with interactive reply buttons and templates.
  *
- * Everything is env-driven; when `WHATSAPP_TOKEN` / `WHATSAPP_PHONE_NUMBER_ID`
- * are absent the feature reports itself as unconfigured and the web chatbot at
- * `/confirm/[trackingId]` remains the primary channel.
+ * Twilio wins when both are configured. This module owns configuration, phone
+ * normalisation, transport and signature verification — the routes own auth,
+ * validation and business rules.
+ *
+ * Without either provider the feature reports itself as unconfigured and the
+ * web chatbot at `/confirm/[trackingId]` remains the primary channel.
  */
 
 const GRAPH_API_VERSION = "v22.0";
 const REQUEST_TIMEOUT_MS = 15_000;
+/** Twilio's shared WhatsApp sandbox sender; override with WHATSAPP_FROM. */
+const TWILIO_DEFAULT_FROM = "whatsapp:+14155238886";
 
-export interface WhatsAppConfig {
+export type WhatsAppProvider = "twilio" | "meta";
+
+export interface MetaConfig {
   token: string;
   phoneNumberId: string;
   verifyToken: string;
@@ -26,7 +34,13 @@ export interface WhatsAppConfig {
   templateName?: string;
 }
 
-export function getWhatsAppConfig(): WhatsAppConfig | null {
+export interface TwilioConfig {
+  accountSid: string;
+  authToken: string;
+  from: string;
+}
+
+export function getMetaConfig(): MetaConfig | null {
   const token = process.env.WHATSAPP_TOKEN?.trim();
   const phoneNumberId = process.env.WHATSAPP_PHONE_NUMBER_ID?.trim();
   if (!token || !phoneNumberId) return null;
@@ -40,8 +54,28 @@ export function getWhatsAppConfig(): WhatsAppConfig | null {
   };
 }
 
+export function getTwilioConfig(): TwilioConfig | null {
+  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  if (!accountSid || !authToken) return null;
+
+  const from = process.env.WHATSAPP_FROM?.trim() || TWILIO_DEFAULT_FROM;
+  return {
+    accountSid,
+    authToken,
+    from: from.startsWith("whatsapp:") ? from : `whatsapp:${from}`,
+  };
+}
+
+/** Which provider is active, or null when nothing is configured. */
+export function getProvider(): WhatsAppProvider | null {
+  if (getTwilioConfig()) return "twilio";
+  if (getMetaConfig()) return "meta";
+  return null;
+}
+
 export function isWhatsAppConfigured(): boolean {
-  return getWhatsAppConfig() !== null;
+  return getProvider() !== null;
 }
 
 /* ------------------------------- Phone handling ---------------------------- */
@@ -68,7 +102,7 @@ export interface SendResult {
   mode?: "interactive" | "text" | "template";
   messageId?: string;
   error?: string;
-  /** Meta error code when the API rejected the message. */
+  /** Provider error code (Meta graph code or Twilio error code). */
   code?: number;
 }
 
@@ -78,7 +112,7 @@ interface GraphError {
 }
 
 async function graphPost(
-  config: WhatsAppConfig,
+  config: MetaConfig,
   payload: Record<string, unknown>
 ): Promise<GraphError & { status: number }> {
   const res = await fetch(
@@ -112,16 +146,81 @@ export interface InteractiveButton {
   title: string; // max 20 characters per Meta's spec
 }
 
-/** Send a message, preferring interactive buttons and degrading gracefully. */
+interface MessageContent {
+  text: string;
+  buttons?: InteractiveButton[];
+  templateParam?: string;
+}
+
+/**
+ * Twilio Messages API. Plain text only — the sandbox has no approved
+ * template, so the prompt relies on the "reply 1 / 2 / 3" options, which the
+ * webhook parses identically to a button tap.
+ */
+async function sendTwilio(
+  config: TwilioConfig,
+  to: string,
+  content: MessageContent
+): Promise<SendResult> {
+  const body = new URLSearchParams({
+    From: config.from,
+    To: `whatsapp:${to}`,
+    Body: content.text,
+  });
+  const authorization = Buffer.from(
+    `${config.accountSid}:${config.authToken}`
+  ).toString("base64");
+
+  try {
+    const res = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages.json`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${authorization}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        cache: "no-store",
+      }
+    );
+
+    const json = (await res.json().catch(() => ({}))) as {
+      sid?: string;
+      status?: string;
+      code?: number;
+      message?: string;
+    };
+
+    if (res.ok && json.sid) {
+      return { ok: true, mode: "text", messageId: json.sid };
+    }
+    return {
+      ok: false,
+      error: json.message ?? "Twilio rejected the message.",
+      code: json.code,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.name === "TimeoutError"
+          ? "Twilio API timed out."
+          : "Could not reach the Twilio API.",
+    };
+  }
+}
+
+/** Send a message through whichever provider is configured. */
 export async function sendWhatsAppMessage(
   to: string,
-  content: {
-    text: string;
-    buttons?: InteractiveButton[];
-    templateParam?: string;
-  }
+  content: MessageContent
 ): Promise<SendResult> {
-  const config = getWhatsAppConfig();
+  const twilio = getTwilioConfig();
+  if (twilio) return sendTwilio(twilio, to, content);
+
+  const config = getMetaConfig();
   if (!config) {
     return { ok: false, error: "WhatsApp is not configured." };
   }
@@ -236,6 +335,37 @@ export function isWebhookVerification(
   if (searchParams.get("hub.mode") !== "subscribe") return null;
   if (searchParams.get("hub.verify_token") !== verifyToken) return null;
   return searchParams.get("hub.challenge");
+}
+
+/**
+ * Twilio signs each webhook with
+ * `X-Twilio-Signature: base64(hmac-sha1(authToken, url + sortedParams))`
+ * where the params are the form fields, sorted by key and concatenated as
+ * `key + value` with no delimiter. The URL must be the exact public URL the
+ * console is configured to call.
+ */
+export function verifyTwilioSignature(
+  signature: string | null,
+  authToken: string,
+  url: string,
+  params: Record<string, string>
+): boolean {
+  if (!signature || !authToken) return false;
+
+  const data =
+    url +
+    Object.keys(params)
+      .sort()
+      .map((key) => `${key}${params[key]}`)
+      .join("");
+
+  const expected = createHmac("sha1", authToken)
+    .update(Buffer.from(data, "utf8"))
+    .digest("base64");
+
+  const a = Buffer.from(expected, "utf8");
+  const b = Buffer.from(signature, "utf8");
+  return a.length === b.length && timingSafeEqual(a, b);
 }
 
 /* ------------------------------ Persistence -------------------------------- */

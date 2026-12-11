@@ -90,6 +90,7 @@ text instead — the numbered `1` / `2` / `3` prompt intact.
 | `WHATSAPP_FROM` | optional | Defaults to `whatsapp:+14155238886` |
 | `TWILIO_CONTENT_SID` | trial ✅ | `HX…` template for the outbound prompt |
 | `TWILIO_REPLY_CONTENT_SID` | optional | `HX…` template for in-thread replies; falls back to `TWILIO_CONTENT_SID` |
+| `WEBHOOK_BASE_URL` | optional | Public base URL used to verify inbound signatures when the proxy hides it (e.g. `https://statusguard.onrender.com`); Render's `RENDER_EXTERNAL_HOSTNAME` is used automatically |
 
 Saving redeploys the service. The panel header then flips to **Connected**.
 
@@ -165,13 +166,14 @@ web chatbot keeps working — nothing else breaks.
 
 | Symptom | Cause / fix |
 |---|---|
-| `Invalid signature` (Twilio) | `TWILIO_AUTH_TOKEN` wrong, or the configured webhook URL differs from the URL requests arrive on |
+| `Invalid signature` (Twilio) | `TWILIO_AUTH_TOKEN` wrong, or the configured webhook URL differs from the URL requests arrive on. On Render `request.url` is the container bind address (`https://0.0.0.0:10000/...`), so the app also accepts the forwarded host, `RENDER_EXTERNAL_HOSTNAME` and `WEBHOOK_BASE_URL` — set `WEBHOOK_BASE_URL` if the URL still does not match |
 | `403 Verification token mismatch` (Meta) | `WHATSAPP_VERIFY_TOKEN` ≠ the string entered in the Meta dialog |
 | Twilio `21610` | Recipient opted out — they must message the sandbox number again |
 | Twilio `21654` (ContentSid Required) | Trial account tried to send free-form text — set `TWILIO_CONTENT_SID` to an `HX…` template (A4) |
 | Twilio `21655` (invalid ContentSid) | `TWILIO_CONTENT_SID` is not a template on this account — copy a fresh `HX…` SID from the trial panel |
 | Twilio `63016` | Sent outside the 24-hour window — recipient must message the Twilio number first |
 | Twilio `63024` | 24-hour session expired — recipient must message first |
+| Twilio `572002` | Trial account cannot reach that destination — the recipient must send the sandbox join code (`join twilio-trial`) to the Twilio number first |
 | Twilio `21211` / `21614` | Number not reachable, or has not joined the sandbox |
 | Meta `131026` / `131047` | 24-hour window closed → use a test number or an approved template |
 | Meta `190` | Access token expired or lacks permissions |

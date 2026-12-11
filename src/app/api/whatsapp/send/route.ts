@@ -149,6 +149,13 @@ function hintFor(code: number | undefined, message: string): string {
   if (code === 21654 || text.includes("contentsid required")) {
     return "Twilio trial accounts cannot send free-form text. Set TWILIO_CONTENT_SID to one of the trial template SIDs (see docs/WHATSAPP.md) so the message goes out as an approved template.";
   }
+  if (
+    code === 572002 ||
+    text.includes("verified recipient") ||
+    text.includes("trial phone number")
+  ) {
+    return "Twilio trial accounts can only message numbers that have joined the WhatsApp sandbox. Ask the recipient to send the sandbox join code (e.g. \"join twilio-trial\") to the Twilio number once, then send again.";
+  }
   if (code === 63016) {
     return "The message was sent outside WhatsApp's 24-hour window — ask the recipient to send any message to the Twilio number first, then retry.";
   }

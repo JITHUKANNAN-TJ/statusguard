@@ -173,7 +173,7 @@ web chatbot keeps working — nothing else breaks.
 | Twilio `21655` (invalid ContentSid) | `TWILIO_CONTENT_SID` is not a template on this account — copy a fresh `HX…` SID from the trial panel |
 | Twilio `63016` | Sent outside the 24-hour window — recipient must message the Twilio number first |
 | Twilio `63024` | 24-hour session expired — recipient must message first |
-| Twilio `572002` | Trial account cannot reach that destination — the recipient must send the sandbox join code (`join twilio-trial`) to the Twilio number first |
+| Twilio `572002` / `572003` | Trial numbers are assigned per verified recipient — `WHATSAPP_FROM` must be the WhatsApp-enabled number on Console → Messaging → Try WhatsApp, and the recipient must be verified or have joined the sandbox |
 | Twilio `21211` / `21614` | Number not reachable, or has not joined the sandbox |
 | Meta `131026` / `131047` | 24-hour window closed → use a test number or an approved template |
 | Meta `190` | Access token expired or lacks permissions |

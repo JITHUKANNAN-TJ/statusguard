@@ -151,10 +151,11 @@ function hintFor(code: number | undefined, message: string): string {
   }
   if (
     code === 572002 ||
+    code === 572003 ||
     text.includes("verified recipient") ||
     text.includes("trial phone number")
   ) {
-    return "Twilio trial accounts can only message numbers that have joined the WhatsApp sandbox. Ask the recipient to send the sandbox join code (e.g. \"join twilio-trial\") to the Twilio number once, then send again.";
+    return "Twilio assigns a trial number per verified recipient, so the From number (WHATSAPP_FROM) must be the WhatsApp-enabled number shown in Console → Messaging → Try WhatsApp, and the recipient must be verified (or joined the sandbox). Check that page, then retry.";
   }
   if (code === 63016) {
     return "The message was sent outside WhatsApp's 24-hour window — ask the recipient to send any message to the Twilio number first, then retry.";

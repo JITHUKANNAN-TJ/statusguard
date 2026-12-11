@@ -1,0 +1,177 @@
+generator client {
+  provider = "prisma-client"
+  output   = "../src/generated/prisma"
+}
+
+datasource db {
+  provider = "sqlite"
+}
+
+enum Role {
+  ADMIN
+  RIDER
+}
+
+enum StatusType {
+  IN_TRANSIT
+  OUT_FOR_DELIVERY
+  DELIVERED
+  UNDELIVERED
+  RETURNED
+}
+
+enum Verdict {
+  ACCEPTED
+  REVIEW
+  BLOCKED
+}
+
+enum ExceptionType {
+  OUT_OF_GEOFENCE
+  TIMESTAMP_ANOMALY
+  IMPOSSIBLE_VELOCITY
+  CUSTOMER_MISMATCH
+  MISSING_POD
+  SUSPICIOUS_PATTERN
+  MANUAL_FLAG
+}
+
+enum ExceptionStatus {
+  OPEN
+  IN_REVIEW
+  RESOLVED
+  ESCALATED
+}
+
+model User {
+  id             String   @id @default(cuid())
+  username       String   @unique
+  passwordHash   String
+  role           Role
+  displayName    String
+  active         Boolean  @default(true)
+  createdAt      DateTime @default(now())
+  sessions       Session[]
+  statusEvents   StatusEvent[]
+  auditLogs      AuditLog[]
+  exceptions     Exception[] @relation("ExceptionAssignee")
+}
+
+model Session {
+  id        String   @id @default(cuid())
+  tokenHash String   @unique
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  expiresAt DateTime
+  createdAt DateTime @default(now())
+  ip        String?
+  userAgent String?
+}
+
+model Rider {
+  id               String   @id @default(cuid())
+  employeeId       String   @unique
+  name             String
+  phone            String
+  pinHash          String
+  // Simple device fingerprint registered at enrollment
+  deviceFingerprint String
+  active           Boolean  @default(true)
+  reliabilityScore Float    @default(100)
+  statusEvents     StatusEvent[]
+  locationPings    LocationPing[]
+  assignedShipments Shipment[]
+}
+
+model Shipment {
+  id            String   @id @default(cuid())
+  trackingId    String   @unique
+  consigneeName String
+  consigneePhone String
+  address       String
+  // Delivery location (geofence center)
+  latitude      Float
+  longitude     Float
+  status        StatusType @default(IN_TRANSIT)
+  otp           String
+  otpVerified   Boolean   @default(false)
+  assignedRiderId String?
+  assignedRider   Rider?   @relation(fields: [assignedRiderId], references: [id])
+  createdAt     DateTime  @default(now())
+  updatedAt     DateTime  @updatedAt
+  statusEvents  StatusEvent[]
+  exceptions    Exception[]
+  confirmations CustomerConfirmation[]
+}
+
+model StatusEvent {
+  id           String      @id @default(cuid())
+  shipmentId   String
+  shipment     Shipment    @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  riderId      String
+  rider        Rider       @relation(fields: [riderId], references: [id])
+  submittedById String?
+  submittedBy  User?       @relation(fields: [submittedById], references: [id])
+  type         StatusType
+  latitude     Float
+  longitude    Float
+  distanceMeters Float
+  timestamp    DateTime
+  deviceFingerprint String?
+  photoUrl     String?
+  notes        String?
+  anomalyScore Int         @default(0)
+  verdict      Verdict     @default(ACCEPTED)
+  reason       String      @default("")
+  createdAt    DateTime    @default(now())
+  exceptions   Exception[]
+}
+
+model LocationPing {
+  id        String   @id @default(cuid())
+  riderId   String
+  rider     Rider    @relation(fields: [riderId], references: [id], onDelete: Cascade)
+  latitude  Float
+  longitude Float
+  timestamp DateTime @default(now())
+}
+
+model CustomerConfirmation {
+  id          String   @id @default(cuid())
+  shipmentId  String
+  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  channel     String   @default("WEB_CHAT")
+  response    String
+  agreed      Boolean
+  createdAt   DateTime @default(now())
+}
+
+model Exception {
+  id            String        @id @default(cuid())
+  type          ExceptionType
+  status        ExceptionStatus @default(OPEN)
+  severity      Int           @default(50)
+  detail        String
+  shipmentId    String
+  shipment      Shipment      @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  statusEventId String?
+  statusEvent   StatusEvent?  @relation(fields: [statusEventId], references: [id], onDelete: SetNull)
+  assignedToId  String?
+  assignedTo    User?         @relation("ExceptionAssignee", fields: [assignedToId], references: [id])
+  resolution    String?
+  createdAt     DateTime      @default(now())
+  updatedAt     DateTime      @updatedAt
+}
+
+model AuditLog {
+  id         String   @id @default(cuid())
+  actorId    String?
+  actor      User?    @relation(fields: [actorId], references: [id])
+  action     String
+  entity     String
+  entityId   String?
+  before     String?
+  after      String?
+  ipAddress  String?
+  createdAt  DateTime @default(now())
+}

@@ -1,0 +1,27 @@
+services:
+  statusguard:
+    build: .
+    image: statusguard:latest
+    container_name: statusguard
+    ports:
+      - "3000:3000"
+    environment:
+      # SQLite lives on the named volume so data survives container recreation.
+      DATABASE_URL: "file:/data/prisma/dev.db"
+      # REQUIRED in production — generate with:
+      #   node -e "console.log(require('crypto').randomBytes(48).toString('base64url'))"
+      SESSION_SECRET: "${SESSION_SECRET:-change-me-set-a-real-SESSION_SECRET-32b-minimum}"
+      # Set SEED_ON_START=false once you have real data.
+      SEED_ON_START: "${SEED_ON_START:-true}"
+    volumes:
+      - statusguard-db:/data/prisma
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "node", "-e", "fetch('http://127.0.0.1:3000/login').then(r=>process.exit(r.ok?0:1)).catch(()=>process.exit(1))"]
+      interval: 30s
+      timeout: 5s
+      retries: 3
+      start_period: 30s
+
+volumes:
+  statusguard-db:

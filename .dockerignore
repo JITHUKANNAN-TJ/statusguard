@@ -1,0 +1,29 @@
+# --------------------------------------------------------------- dependencies
+node_modules
+npm-debug.log*
+
+# --------------------------------------------------------------- next.js build
+.next
+out
+build
+
+# --------------------------------------------------------------- database (local dev data)
+prisma/dev.db
+prisma/dev.db-wal
+prisma/dev.db-shm
+
+# --------------------------------------------------------------- env (secrets are injected at runtime)
+.env
+.env.*
+!.env.example
+
+# --------------------------------------------------------------- git / tooling
+.git
+.gitignore
+.vercel
+*.tsbuildinfo
+AGENTS.md
+docs
+
+# --------------------------------------------------------------- misc
+.DS_Store

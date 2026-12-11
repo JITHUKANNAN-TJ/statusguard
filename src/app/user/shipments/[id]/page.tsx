@@ -3,7 +3,7 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
-import { isWhatsAppConfigured } from "@/lib/whatsapp";
+import { getProvider } from "@/lib/whatsapp";
 import {
   ExceptionStatusBadge,
   StatusBadge,
@@ -49,7 +49,7 @@ async function ShipmentDetail({
   });
 
   if (!shipment) notFound();
-  const whatsappConfigured = isWhatsAppConfigured();
+  const whatsappProvider = getProvider();
 
   return (
     <div className="space-y-6">
@@ -202,7 +202,8 @@ async function ShipmentDetail({
           <WhatsAppConfirm
             shipmentId={shipment.id}
             consigneePhone={shipment.consigneePhone}
-            configured={whatsappConfigured}
+            configured={whatsappProvider !== null}
+            provider={whatsappProvider}
             thread={shipment.whatsappMessages.map((m) => ({
               id: m.id,
               direction: m.direction,

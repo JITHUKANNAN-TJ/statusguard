@@ -16,6 +16,8 @@ interface Props {
   shipmentId: string;
   consigneePhone: string;
   configured: boolean;
+  /** Which provider is active: twilio | meta (null when unconfigured). */
+  provider: string | null;
   thread: ThreadMessage[];
 }
 
@@ -33,13 +35,14 @@ function clock(iso: string): string {
 
 /**
  * Ops-console panel for the WhatsApp confirmation channel: picks the
- * destination number, sends the prompt through the Meta Cloud API and shows
- * the resulting thread exactly as it is stored.
+ * destination number, sends the prompt through the active provider (Twilio or
+ * Meta) and shows the resulting thread exactly as it is stored.
  */
 export default function WhatsAppConfirm({
   shipmentId,
   consigneePhone,
   configured,
+  provider,
   thread,
 }: Props) {
   const router = useRouter();
@@ -49,7 +52,6 @@ export default function WhatsAppConfirm({
   const [hint, setHint] = useState<string | null>(null);
   const [sentTo, setSentTo] = useState<string | null>(null);
   const [mode, setMode] = useState<string | null>(null);
-  const [provider, setProvider] = useState<string | null>(null);
 
   async function send() {
     setBusy(true);
@@ -72,7 +74,6 @@ export default function WhatsAppConfirm({
 
       setSentTo(data.phone);
       setMode(data.mode);
-      setProvider(data.provider ?? null);
       router.refresh();
     } catch {
       setError("Network error — please try again.");
@@ -93,7 +94,9 @@ export default function WhatsAppConfirm({
           </h2>
           <p className="truncate text-xs text-slate-500">
             {configured
-              ? "Sent through the WhatsApp Business API"
+              ? provider === "twilio"
+                ? "Sent through Twilio's WhatsApp API"
+                : "Sent through the Meta WhatsApp Cloud API"
               : "Channel not connected yet"}
           </p>
         </div>
@@ -163,8 +166,9 @@ export default function WhatsAppConfirm({
                 </button>
               </div>
               <p className="mt-1.5 text-xs text-slate-400">
-                While your Meta app is in development, use a number registered
-                under WhatsApp → API Setup → To.
+                {provider === "twilio"
+                  ? "Trial accounts can only message numbers that have joined the sandbox — send 'join' to the sandbox number first."
+                  : "While your Meta app is in development, use a number registered under WhatsApp → API Setup → To."}
               </p>
             </div>
 

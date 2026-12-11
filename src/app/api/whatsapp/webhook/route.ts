@@ -12,6 +12,7 @@ import {
   sendWhatsAppMessage,
   verifyWebhookSignature,
   verifyTwilioSignature,
+  twilioSignature,
   isWebhookVerification,
 } from "@/lib/whatsapp";
 
@@ -127,6 +128,19 @@ async function handleTwilio(request: NextRequest, signature: string) {
   if (
     !verifyTwilioSignature(signature, config.authToken, request.url, params)
   ) {
+    // Neither value is secret (both are HMACs over public form data) — this
+    // is the only way to see when the configured webhook URL and the URL the
+    // request actually arrives on disagree.
+    const expected = twilioSignature(
+      config.authToken,
+      request.url,
+      params
+    );
+    console.warn("[whatsapp] twilio signature mismatch", {
+      url: request.url,
+      expected,
+      got: signature,
+    });
     return Response.json({ error: "Invalid signature." }, { status: 401 });
   }
 

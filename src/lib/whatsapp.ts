@@ -382,6 +382,28 @@ export function isWebhookVerification(
  * `key + value` with no delimiter. The URL must be the exact public URL the
  * console is configured to call.
  */
+/**
+ * The signature Twilio expects for a request: `base64(hmac-sha1(authToken,
+ * url + sortedParams))`. Exposed separately from `verifyTwilioSignature` so
+ * the webhook can log what it expected when verification fails.
+ */
+export function twilioSignature(
+  authToken: string,
+  url: string,
+  params: Record<string, string>
+): string {
+  const data =
+    url +
+    Object.keys(params)
+      .sort()
+      .map((key) => `${key}${params[key]}`)
+      .join("");
+
+  return createHmac("sha1", authToken)
+    .update(Buffer.from(data, "utf8"))
+    .digest("base64");
+}
+
 export function verifyTwilioSignature(
   signature: string | null,
   authToken: string,
@@ -390,16 +412,7 @@ export function verifyTwilioSignature(
 ): boolean {
   if (!signature || !authToken) return false;
 
-  const data =
-    url +
-    Object.keys(params)
-      .sort()
-      .map((key) => `${key}${params[key]}`)
-      .join("");
-
-  const expected = createHmac("sha1", authToken)
-    .update(Buffer.from(data, "utf8"))
-    .digest("base64");
+  const expected = twilioSignature(authToken, url, params);
 
   const a = Buffer.from(expected, "utf8");
   const b = Buffer.from(signature, "utf8");

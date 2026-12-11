@@ -1,0 +1,13 @@
+# Files not needed for the static proxy deploy (see vercel.json rewrites).
+.next
+node_modules
+prisma/dev.db
+prisma/dev.db-wal
+prisma/dev.db-shm
+.env
+.env.*
+!.env.example
+.git
+docs
+AGENTS.md
+*.tsbuildinfo

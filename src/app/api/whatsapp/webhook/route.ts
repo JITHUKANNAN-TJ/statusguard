@@ -340,7 +340,7 @@ async function handleMessage(
 
 /** Send a reply and store it so the ops console shows the full thread. */
 async function reply(phone: string, shipmentId: string | null, text: string) {
-  const result = await sendWhatsAppMessage(phone, { text });
+  const result = await sendWhatsAppMessage(phone, { text, purpose: "reply" });
   if (result.ok) {
     await recordWhatsAppMessage({
       shipmentId,

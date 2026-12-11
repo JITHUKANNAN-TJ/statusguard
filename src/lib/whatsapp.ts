@@ -38,6 +38,14 @@ export interface TwilioConfig {
   accountSid: string;
   authToken: string;
   from: string;
+  /**
+   * Pre-approved Content Template SID. Twilio trial accounts cannot send
+   * free-form text at all — the API rejects `Body` with 21654 — so when this
+   * is set every outbound message goes out as that template instead.
+   */
+  contentSid?: string;
+  /** Template for in-thread replies; falls back to `contentSid` when unset. */
+  replyContentSid?: string;
 }
 
 export function getMetaConfig(): MetaConfig | null {
@@ -60,10 +68,14 @@ export function getTwilioConfig(): TwilioConfig | null {
   if (!accountSid || !authToken) return null;
 
   const from = process.env.WHATSAPP_FROM?.trim() || TWILIO_DEFAULT_FROM;
+  const contentSid = process.env.TWILIO_CONTENT_SID?.trim() || undefined;
   return {
     accountSid,
     authToken,
     from: from.startsWith("whatsapp:") ? from : `whatsapp:${from}`,
+    contentSid,
+    replyContentSid:
+      process.env.TWILIO_REPLY_CONTENT_SID?.trim() || contentSid,
   };
 }
 
@@ -150,23 +162,45 @@ interface MessageContent {
   text: string;
   buttons?: InteractiveButton[];
   templateParam?: string;
+  /**
+   * Whether this is the initial confirmation prompt or an in-thread reply.
+   * Trial accounts send both as templates, but they may use different ones —
+   * see `TWILIO_CONTENT_SID` / `TWILIO_REPLY_CONTENT_SID`.
+   */
+  purpose?: "prompt" | "reply";
 }
 
 /**
- * Twilio Messages API. Plain text only — the sandbox has no approved
- * template, so the prompt relies on the "reply 1 / 2 / 3" options, which the
- * webhook parses identically to a button tap.
+ * Twilio Messages API.
+ *
+ * With `TWILIO_CONTENT_SID` configured (required on trial accounts, which
+ * reject free-form text with 21654) the message is sent as that Content
+ * Template. Without it — a full account inside the 24-hour session — the
+ * plain `Body` path is used, so the "reply 1 / 2 / 3" prompt works verbatim.
+ * Either way the webhook parses the customer's reply identically to a button
+ * tap.
  */
 async function sendTwilio(
   config: TwilioConfig,
   to: string,
   content: MessageContent
 ): Promise<SendResult> {
+  const contentSid =
+    content.purpose === "reply"
+      ? (config.replyContentSid ?? config.contentSid)
+      : config.contentSid;
+
   const body = new URLSearchParams({
     From: config.from,
     To: `whatsapp:${to}`,
-    Body: content.text,
   });
+  if (contentSid) {
+    // Template sends carry no Body — Twilio renders the approved text.
+    body.set("ContentSid", contentSid);
+  } else {
+    body.set("Body", content.text);
+  }
+
   const authorization = Buffer.from(
     `${config.accountSid}:${config.authToken}`
   ).toString("base64");
@@ -194,7 +228,11 @@ async function sendTwilio(
     };
 
     if (res.ok && json.sid) {
-      return { ok: true, mode: "text", messageId: json.sid };
+      return {
+        ok: true,
+        mode: contentSid ? "template" : "text",
+        messageId: json.sid,
+      };
     }
     return {
       ok: false,

@@ -167,7 +167,7 @@ export default function WhatsAppConfirm({
               </div>
               <p className="mt-1.5 text-xs text-slate-400">
                 {provider === "twilio"
-                  ? "Trial accounts can only message numbers that have joined the sandbox — send 'join' to the sandbox number first."
+                  ? "Trial accounts send an approved template (TWILIO_CONTENT_SID) and can only reach numbers that have joined the sandbox — send 'join' to the Twilio number first."
                   : "While your Meta app is in development, use a number registered under WhatsApp → API Setup → To."}
               </p>
             </div>
@@ -195,9 +195,11 @@ export default function WhatsAppConfirm({
                     ·{" "}
                     {mode === "interactive"
                       ? "with reply buttons"
-                      : provider === "twilio"
-                        ? "via Twilio"
-                        : "as text"}
+                      : mode === "template"
+                        ? "via an approved template"
+                        : provider === "twilio"
+                          ? "via Twilio"
+                          : "as text"}
                   </span>
                 )}
                 . Ask the customer to reply here.

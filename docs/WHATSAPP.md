@@ -41,9 +41,10 @@ Ops console ◄── confirmation + exception ◄── /api/whatsapp/webhook �
 3. From **your own WhatsApp**, send `join <code>` to that number. The code is
    shown in the sandbox panel. Your number is now allowed to receive messages.
 
-> Trial accounts can only message numbers that have joined the sandbox. That
-> is exactly what a demo needs; production sending requires a WhatsApp
-> Business number (Path B, or a Twilio-attached WABA).
+> Trial accounts can only message numbers that have joined the sandbox, and
+> can only **send pre-approved templates** — free-form text is rejected with
+> `21654`. That is exactly what a demo needs; production sending requires a
+> WhatsApp Business number (Path B, or a Twilio-attached WABA).
 
 ### A3. Point the inbound webhook at StatusGuard
 
@@ -57,13 +58,38 @@ In the same sandbox panel, set **"When a message comes in"** to:
 Save. Twilio signs every callback with `X-Twilio-Signature`; the app verifies
 it with your Auth Token, so forged replies are rejected with `401`.
 
-### A4. Environment variables (Render → statusguard → Environment)
+### A4. Pick a template (`TWILIO_CONTENT_SID`)
+
+Trial accounts must send WhatsApp as a **Content Template**, so the app needs
+the SID of one to use. The trial panel (**Messaging → Try WhatsApp**) lists the
+ten templates Twilio provides on trial accounts — all fixed text, no
+variables. Copy the `HX…` SID of the one you want:
+
+| Template | SID | Reads |
+|---|---|---|
+| `delivery_updates` | `HXa9d0fd6215858003e64aae6f151ea1e7` | "Your package is out for delivery, arriving by 5 PM today…" |
+| `customer_support` | `HX7cf5a23fe00549e2ed931e272889fb49` | "Hi, this is Support. We received your message…" |
+| `order_confirmation` | `HXac51c61af94371da7904a767b414c2fc` | "Thank you! Order #ORD87254 confirmed…" |
+| `feedback_surveys` | `HX9c7d19f29439078cadf810b1ab49ad83` | "Thank you for your visit! Please rate…" |
+| `appointment_reminders` | `HXfe5ab5f00277942d4d4200328b4d403c` | "Reminder: Appt Tue Oct 29, 3:00 PM…" |
+| `2fa` | `HX25161c213d71bb75e073ead06f38fbbd` | "Your verification code is 482913…" |
+| `account_alerts` | `HXb131895de71a093156d1062e878de57c` | "Alert: Your account balance is below $100…" |
+| `internal_alerts` | `HX6a0f411e81d092c214c00d5e2727cc36` | "Alert: System downtime detected…" |
+| `event_notifications` | `HX8dc9eea84231541b091557c47cc2a342` | "Reminder: Your event starts tonight at 7 PM…" |
+| `marketing_promotions` | `HXd3d932e8cb4598189831c97250c43d17` | "FLASH SALE: 25% off today only!…" |
+
+Leave the variable **unset** on a full account and the app sends plain `Body`
+text instead — the numbered `1` / `2` / `3` prompt intact.
+
+### A5. Environment variables (Render → statusguard → Environment)
 
 | Variable | Required | Notes |
 |---|---|---|
 | `TWILIO_ACCOUNT_SID` | ✅ | Starts with `AC` |
 | `TWILIO_AUTH_TOKEN` | ✅ | Also used to verify inbound signatures |
 | `WHATSAPP_FROM` | optional | Defaults to `whatsapp:+14155238886` |
+| `TWILIO_CONTENT_SID` | trial ✅ | `HX…` template for the outbound prompt |
+| `TWILIO_REPLY_CONTENT_SID` | optional | `HX…` template for in-thread replies; falls back to `TWILIO_CONTENT_SID` |
 
 Saving redeploys the service. The panel header then flips to **Connected**.
 
@@ -142,6 +168,9 @@ web chatbot keeps working — nothing else breaks.
 | `Invalid signature` (Twilio) | `TWILIO_AUTH_TOKEN` wrong, or the configured webhook URL differs from the URL requests arrive on |
 | `403 Verification token mismatch` (Meta) | `WHATSAPP_VERIFY_TOKEN` ≠ the string entered in the Meta dialog |
 | Twilio `21610` | Recipient opted out — they must message the sandbox number again |
+| Twilio `21654` (ContentSid Required) | Trial account tried to send free-form text — set `TWILIO_CONTENT_SID` to an `HX…` template (A4) |
+| Twilio `21655` (invalid ContentSid) | `TWILIO_CONTENT_SID` is not a template on this account — copy a fresh `HX…` SID from the trial panel |
+| Twilio `63016` | Sent outside the 24-hour window — recipient must message the Twilio number first |
 | Twilio `63024` | 24-hour session expired — recipient must message first |
 | Twilio `21211` / `21614` | Number not reachable, or has not joined the sandbox |
 | Meta `131026` / `131047` | 24-hour window closed → use a test number or an approved template |

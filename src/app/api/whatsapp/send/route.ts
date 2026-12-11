@@ -113,7 +113,12 @@ export async function POST(request: NextRequest) {
     shipmentId: shipment.id,
     phone: to,
     direction: "OUTBOUND",
-    kind: result.mode === "interactive" ? "INTERACTIVE" : "TEXT",
+    kind:
+      result.mode === "interactive"
+        ? "INTERACTIVE"
+        : result.mode === "template"
+          ? "TEMPLATE"
+          : "TEXT",
     body: prompt,
     metaMessageId: result.messageId ?? null,
   });
@@ -141,6 +146,15 @@ function hintFor(code: number | undefined, message: string): string {
   const text = message.toLowerCase();
 
   // Twilio
+  if (code === 21654 || text.includes("contentsid required")) {
+    return "Twilio trial accounts cannot send free-form text. Set TWILIO_CONTENT_SID to one of the trial template SIDs (see docs/WHATSAPP.md) so the message goes out as an approved template.";
+  }
+  if (code === 63016) {
+    return "The message was sent outside WhatsApp's 24-hour window — ask the recipient to send any message to the Twilio number first, then retry.";
+  }
+  if (code === 21655 || text.includes("contentsid is invalid")) {
+    return "TWILIO_CONTENT_SID is not a valid template on this account. Copy an HX… SID from the Twilio console's trial template list.";
+  }
   if (code === 21610 || text.includes("opt out") || text.includes("opted out")) {
     return "The recipient has opted out (sent STOP). They must send a new message to the sandbox number before you can message them again.";
   }

@@ -253,3 +253,23 @@ export function LogoutIcon(props: Props) {
     </svg>
   );
 }
+
+export function WhatsAppIcon(props: Props) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      {/* Speech bubble with the classic WhatsApp tail */}
+      <path d="M20.5 11.6a8.5 8.5 0 0 1-12.6 7.4L3.5 20.5l1.6-4.3A8.5 8.5 0 1 1 20.5 11.6z" />
+      {/* Handset */}
+      <path d="M9.3 9.4c.3-.6.6-.6.9-.6h.6c.2 0 .5.1.6.4l.6 1.5c.1.2 0 .5-.1.6l-.5.6c-.1.2-.2.4 0 .7.5.8 1.2 1.5 2 2 .3.2.5.2.7 0l.5-.6c.2-.2.4-.2.6-.1l1.5.7c.3.1.4.3.4.6v.6c0 .4-.2.7-.6.9-.5.3-1.1.4-1.6.3-1.5-.3-3-1.1-4.2-2.3-1.2-1.2-2-2.6-2.3-4.1-.1-.5 0-1.1.3-1.5z" />
+    </svg>
+  );
+}

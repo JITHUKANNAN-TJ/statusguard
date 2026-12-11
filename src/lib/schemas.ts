@@ -41,3 +41,14 @@ export const shipmentSearchSchema = z.object({
     .enum(["IN_TRANSIT", "OUT_FOR_DELIVERY", "DELIVERED", "UNDELIVERED", "RETURNED"])
     .optional(),
 });
+
+export const whatsappSendSchema = z.object({
+  shipmentId: z.string().trim().min(1).max(64),
+  /** Optional override so demos can target a registered test number. */
+  phone: z
+    .string()
+    .trim()
+    .max(32)
+    .regex(/^[+\d\s()-]*$/, "Phone must contain only digits and + ( ) -")
+    .optional(),
+});

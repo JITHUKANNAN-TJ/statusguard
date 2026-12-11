@@ -3,12 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
+import { isWhatsAppConfigured } from "@/lib/whatsapp";
 import {
   ExceptionStatusBadge,
   StatusBadge,
   VerdictBadge,
 } from "@/components/badges";
 import { formatDateTime } from "@/lib/format";
+import WhatsAppConfirm from "@/components/whatsapp-confirm";
 
 export const metadata = { title: "Shipment timeline" };
 
@@ -42,10 +44,12 @@ async function ShipmentDetail({
       },
       exceptions: { orderBy: { createdAt: "desc" } },
       confirmations: { orderBy: { createdAt: "desc" } },
+      whatsappMessages: { orderBy: { createdAt: "asc" }, take: 60 },
     },
   });
 
   if (!shipment) notFound();
+  const whatsappConfigured = isWhatsAppConfigured();
 
   return (
     <div className="space-y-6">
@@ -159,22 +163,30 @@ async function ShipmentDetail({
             <ul className="mt-3 space-y-2.5">
               {shipment.confirmations.length === 0 && (
                 <li className="text-sm text-slate-400">
-                  No chatbot confirmations yet.
+                  No customer confirmations yet.
                 </li>
               )}
               {shipment.confirmations.map((c) => (
                 <li
                   key={c.id}
-                  className="flex items-center justify-between rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm"
+                  className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm"
                 >
-                  <span className="text-slate-700">
-                    {c.response.replace(/_/g, " ")}
-                  </span>
-                  <span
-                    className={`text-xs font-semibold ${c.agreed ? "text-emerald-600" : "text-rose-600"}`}
-                  >
-                    {c.agreed ? "agrees" : "mismatch"}
-                  </span>
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="text-slate-700">
+                      {c.response.replace(/_/g, " ")}
+                    </span>
+                    <span
+                      className={`text-xs font-semibold ${c.agreed ? "text-emerald-600" : "text-rose-600"}`}
+                    >
+                      {c.agreed ? "agrees" : "mismatch"}
+                    </span>
+                  </div>
+                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400">
+                    <span>
+                      {c.channel === "WHATSAPP" ? "WhatsApp" : "Web chatbot"}
+                    </span>
+                    <span>{formatDateTime(c.createdAt)}</span>
+                  </div>
                 </li>
               ))}
             </ul>
@@ -185,6 +197,20 @@ async function ShipmentDetail({
               Open chatbot as customer →
             </Link>
           </div>
+
+          {/* WhatsApp channel */}
+          <WhatsAppConfirm
+            shipmentId={shipment.id}
+            consigneePhone={shipment.consigneePhone}
+            configured={whatsappConfigured}
+            thread={shipment.whatsappMessages.map((m) => ({
+              id: m.id,
+              direction: m.direction,
+              kind: m.kind,
+              body: m.body,
+              createdAt: m.createdAt.toISOString(),
+            }))}
+          />
         </div>
       </div>
     </div>

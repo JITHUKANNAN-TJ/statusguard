@@ -59,7 +59,8 @@ export const ModelName = {
   LocationPing: 'LocationPing',
   CustomerConfirmation: 'CustomerConfirmation',
   Exception: 'Exception',
-  AuditLog: 'AuditLog'
+  AuditLog: 'AuditLog',
+  WhatsAppMessage: 'WhatsAppMessage'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -209,6 +210,21 @@ export const AuditLogScalarFieldEnum = {
 } as const
 
 export type AuditLogScalarFieldEnum = (typeof AuditLogScalarFieldEnum)[keyof typeof AuditLogScalarFieldEnum]
+
+
+export const WhatsAppMessageScalarFieldEnum = {
+  id: 'id',
+  shipmentId: 'shipmentId',
+  phone: 'phone',
+  direction: 'direction',
+  kind: 'kind',
+  body: 'body',
+  metaMessageId: 'metaMessageId',
+  response: 'response',
+  createdAt: 'createdAt'
+} as const
+
+export type WhatsAppMessageScalarFieldEnum = (typeof WhatsAppMessageScalarFieldEnum)[keyof typeof WhatsAppMessageScalarFieldEnum]
 
 
 export const SortOrder = {

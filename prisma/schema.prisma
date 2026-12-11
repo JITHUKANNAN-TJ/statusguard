@@ -89,6 +89,7 @@ model Shipment {
   consigneeName String
   consigneePhone String
   address       String
+  whatsappMessages WhatsAppMessage[]
   // Delivery location (geofence center)
   latitude      Float
   longitude     Float
@@ -174,4 +175,28 @@ model AuditLog {
   after      String?
   ipAddress  String?
   createdAt  DateTime @default(now())
+}
+
+/// Every WhatsApp message exchanged with a consignee through the Meta
+/// WhatsApp Cloud API. Doubles as the conversation transcript shown in the
+/// ops console and as the idempotency guard against webhook redeliveries.
+model WhatsAppMessage {
+  id            String    @id @default(cuid())
+  shipmentId    String?
+  shipment      Shipment? @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
+  /// Normalised E.164 address the message went to / came from.
+  phone         String
+  /// OUTBOUND (ops console → consignee) or INBOUND (consignee → ops).
+  direction     String
+  /// TEXT | INTERACTIVE | TEMPLATE | REPLY
+  kind          String
+  body          String
+  /// Meta's message id (`wamid.…`) — used to drop webhook redeliveries.
+  metaMessageId String?
+  /// Parsed confirmation when an inbound reply maps to a known response.
+  response      String?
+  createdAt     DateTime  @default(now())
+
+  @@index([phone, direction])
+  @@index([shipmentId, createdAt])
 }

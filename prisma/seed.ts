@@ -38,6 +38,7 @@ async function main() {
   await prisma.auditLog.deleteMany();
   await prisma.exception.deleteMany();
   await prisma.customerConfirmation.deleteMany();
+  await prisma.whatsAppMessage.deleteMany();
   await prisma.statusEvent.deleteMany();
   await prisma.locationPing.deleteMany();
   await prisma.session.deleteMany();

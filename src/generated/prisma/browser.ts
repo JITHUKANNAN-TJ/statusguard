@@ -62,3 +62,10 @@ export type Exception = Prisma.ExceptionModel
  * 
  */
 export type AuditLog = Prisma.AuditLogModel
+/**
+ * Model WhatsAppMessage
+ * Every WhatsApp message exchanged with a consignee through the Meta
+ * WhatsApp Cloud API. Doubles as the conversation transcript shown in the
+ * ops console and as the idempotency guard against webhook redeliveries.
+ */
+export type WhatsAppMessage = Prisma.WhatsAppMessageModel

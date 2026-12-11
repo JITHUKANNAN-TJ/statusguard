@@ -284,6 +284,7 @@ export type ShipmentWhereInput = {
   assignedRiderId?: Prisma.StringNullableFilter<"Shipment"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Shipment"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Shipment"> | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageListRelationFilter
   assignedRider?: Prisma.XOR<Prisma.RiderNullableScalarRelationFilter, Prisma.RiderWhereInput> | null
   statusEvents?: Prisma.StatusEventListRelationFilter
   exceptions?: Prisma.ExceptionListRelationFilter
@@ -304,6 +305,7 @@ export type ShipmentOrderByWithRelationInput = {
   assignedRiderId?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   updatedAt?: Prisma.SortOrder
+  whatsappMessages?: Prisma.WhatsAppMessageOrderByRelationAggregateInput
   assignedRider?: Prisma.RiderOrderByWithRelationInput
   statusEvents?: Prisma.StatusEventOrderByRelationAggregateInput
   exceptions?: Prisma.ExceptionOrderByRelationAggregateInput
@@ -327,6 +329,7 @@ export type ShipmentWhereUniqueInput = Prisma.AtLeast<{
   assignedRiderId?: Prisma.StringNullableFilter<"Shipment"> | string | null
   createdAt?: Prisma.DateTimeFilter<"Shipment"> | Date | string
   updatedAt?: Prisma.DateTimeFilter<"Shipment"> | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageListRelationFilter
   assignedRider?: Prisma.XOR<Prisma.RiderNullableScalarRelationFilter, Prisma.RiderWhereInput> | null
   statusEvents?: Prisma.StatusEventListRelationFilter
   exceptions?: Prisma.ExceptionListRelationFilter
@@ -386,6 +389,7 @@ export type ShipmentCreateInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageCreateNestedManyWithoutShipmentInput
   assignedRider?: Prisma.RiderCreateNestedOneWithoutAssignedShipmentsInput
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionCreateNestedManyWithoutShipmentInput
@@ -406,6 +410,7 @@ export type ShipmentUncheckedCreateInput = {
   assignedRiderId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedCreateNestedManyWithoutShipmentInput
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionUncheckedCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationUncheckedCreateNestedManyWithoutShipmentInput
@@ -424,6 +429,7 @@ export type ShipmentUpdateInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUpdateManyWithoutShipmentNestedInput
   assignedRider?: Prisma.RiderUpdateOneWithoutAssignedShipmentsNestedInput
   statusEvents?: Prisma.StatusEventUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUpdateManyWithoutShipmentNestedInput
@@ -444,6 +450,7 @@ export type ShipmentUncheckedUpdateInput = {
   assignedRiderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedUpdateManyWithoutShipmentNestedInput
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUncheckedUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUncheckedUpdateManyWithoutShipmentNestedInput
@@ -569,6 +576,11 @@ export type ShipmentScalarRelationFilter = {
   isNot?: Prisma.ShipmentWhereInput
 }
 
+export type ShipmentNullableScalarRelationFilter = {
+  is?: Prisma.ShipmentWhereInput | null
+  isNot?: Prisma.ShipmentWhereInput | null
+}
+
 export type ShipmentCreateNestedManyWithoutAssignedRiderInput = {
   create?: Prisma.XOR<Prisma.ShipmentCreateWithoutAssignedRiderInput, Prisma.ShipmentUncheckedCreateWithoutAssignedRiderInput> | Prisma.ShipmentCreateWithoutAssignedRiderInput[] | Prisma.ShipmentUncheckedCreateWithoutAssignedRiderInput[]
   connectOrCreate?: Prisma.ShipmentCreateOrConnectWithoutAssignedRiderInput | Prisma.ShipmentCreateOrConnectWithoutAssignedRiderInput[]
@@ -657,6 +669,22 @@ export type ShipmentUpdateOneRequiredWithoutExceptionsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.ShipmentUpdateToOneWithWhereWithoutExceptionsInput, Prisma.ShipmentUpdateWithoutExceptionsInput>, Prisma.ShipmentUncheckedUpdateWithoutExceptionsInput>
 }
 
+export type ShipmentCreateNestedOneWithoutWhatsappMessagesInput = {
+  create?: Prisma.XOR<Prisma.ShipmentCreateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedCreateWithoutWhatsappMessagesInput>
+  connectOrCreate?: Prisma.ShipmentCreateOrConnectWithoutWhatsappMessagesInput
+  connect?: Prisma.ShipmentWhereUniqueInput
+}
+
+export type ShipmentUpdateOneWithoutWhatsappMessagesNestedInput = {
+  create?: Prisma.XOR<Prisma.ShipmentCreateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedCreateWithoutWhatsappMessagesInput>
+  connectOrCreate?: Prisma.ShipmentCreateOrConnectWithoutWhatsappMessagesInput
+  upsert?: Prisma.ShipmentUpsertWithoutWhatsappMessagesInput
+  disconnect?: Prisma.ShipmentWhereInput | boolean
+  delete?: Prisma.ShipmentWhereInput | boolean
+  connect?: Prisma.ShipmentWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.ShipmentUpdateToOneWithWhereWithoutWhatsappMessagesInput, Prisma.ShipmentUpdateWithoutWhatsappMessagesInput>, Prisma.ShipmentUncheckedUpdateWithoutWhatsappMessagesInput>
+}
+
 export type ShipmentCreateWithoutAssignedRiderInput = {
   id?: string
   trackingId: string
@@ -670,6 +698,7 @@ export type ShipmentCreateWithoutAssignedRiderInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageCreateNestedManyWithoutShipmentInput
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationCreateNestedManyWithoutShipmentInput
@@ -688,6 +717,7 @@ export type ShipmentUncheckedCreateWithoutAssignedRiderInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedCreateNestedManyWithoutShipmentInput
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionUncheckedCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationUncheckedCreateNestedManyWithoutShipmentInput
@@ -750,6 +780,7 @@ export type ShipmentCreateWithoutStatusEventsInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageCreateNestedManyWithoutShipmentInput
   assignedRider?: Prisma.RiderCreateNestedOneWithoutAssignedShipmentsInput
   exceptions?: Prisma.ExceptionCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationCreateNestedManyWithoutShipmentInput
@@ -769,6 +800,7 @@ export type ShipmentUncheckedCreateWithoutStatusEventsInput = {
   assignedRiderId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionUncheckedCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationUncheckedCreateNestedManyWithoutShipmentInput
 }
@@ -802,6 +834,7 @@ export type ShipmentUpdateWithoutStatusEventsInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUpdateManyWithoutShipmentNestedInput
   assignedRider?: Prisma.RiderUpdateOneWithoutAssignedShipmentsNestedInput
   exceptions?: Prisma.ExceptionUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUpdateManyWithoutShipmentNestedInput
@@ -821,6 +854,7 @@ export type ShipmentUncheckedUpdateWithoutStatusEventsInput = {
   assignedRiderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUncheckedUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUncheckedUpdateManyWithoutShipmentNestedInput
 }
@@ -838,6 +872,7 @@ export type ShipmentCreateWithoutConfirmationsInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageCreateNestedManyWithoutShipmentInput
   assignedRider?: Prisma.RiderCreateNestedOneWithoutAssignedShipmentsInput
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionCreateNestedManyWithoutShipmentInput
@@ -857,6 +892,7 @@ export type ShipmentUncheckedCreateWithoutConfirmationsInput = {
   assignedRiderId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedCreateNestedManyWithoutShipmentInput
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutShipmentInput
   exceptions?: Prisma.ExceptionUncheckedCreateNestedManyWithoutShipmentInput
 }
@@ -890,6 +926,7 @@ export type ShipmentUpdateWithoutConfirmationsInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUpdateManyWithoutShipmentNestedInput
   assignedRider?: Prisma.RiderUpdateOneWithoutAssignedShipmentsNestedInput
   statusEvents?: Prisma.StatusEventUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUpdateManyWithoutShipmentNestedInput
@@ -909,6 +946,7 @@ export type ShipmentUncheckedUpdateWithoutConfirmationsInput = {
   assignedRiderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedUpdateManyWithoutShipmentNestedInput
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUncheckedUpdateManyWithoutShipmentNestedInput
 }
@@ -926,6 +964,7 @@ export type ShipmentCreateWithoutExceptionsInput = {
   otpVerified?: boolean
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageCreateNestedManyWithoutShipmentInput
   assignedRider?: Prisma.RiderCreateNestedOneWithoutAssignedShipmentsInput
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationCreateNestedManyWithoutShipmentInput
@@ -945,6 +984,7 @@ export type ShipmentUncheckedCreateWithoutExceptionsInput = {
   assignedRiderId?: string | null
   createdAt?: Date | string
   updatedAt?: Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedCreateNestedManyWithoutShipmentInput
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutShipmentInput
   confirmations?: Prisma.CustomerConfirmationUncheckedCreateNestedManyWithoutShipmentInput
 }
@@ -978,6 +1018,7 @@ export type ShipmentUpdateWithoutExceptionsInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUpdateManyWithoutShipmentNestedInput
   assignedRider?: Prisma.RiderUpdateOneWithoutAssignedShipmentsNestedInput
   statusEvents?: Prisma.StatusEventUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUpdateManyWithoutShipmentNestedInput
@@ -997,7 +1038,100 @@ export type ShipmentUncheckedUpdateWithoutExceptionsInput = {
   assignedRiderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedUpdateManyWithoutShipmentNestedInput
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutShipmentNestedInput
+  confirmations?: Prisma.CustomerConfirmationUncheckedUpdateManyWithoutShipmentNestedInput
+}
+
+export type ShipmentCreateWithoutWhatsappMessagesInput = {
+  id?: string
+  trackingId: string
+  consigneeName: string
+  consigneePhone: string
+  address: string
+  latitude: number
+  longitude: number
+  status?: $Enums.StatusType
+  otp: string
+  otpVerified?: boolean
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  assignedRider?: Prisma.RiderCreateNestedOneWithoutAssignedShipmentsInput
+  statusEvents?: Prisma.StatusEventCreateNestedManyWithoutShipmentInput
+  exceptions?: Prisma.ExceptionCreateNestedManyWithoutShipmentInput
+  confirmations?: Prisma.CustomerConfirmationCreateNestedManyWithoutShipmentInput
+}
+
+export type ShipmentUncheckedCreateWithoutWhatsappMessagesInput = {
+  id?: string
+  trackingId: string
+  consigneeName: string
+  consigneePhone: string
+  address: string
+  latitude: number
+  longitude: number
+  status?: $Enums.StatusType
+  otp: string
+  otpVerified?: boolean
+  assignedRiderId?: string | null
+  createdAt?: Date | string
+  updatedAt?: Date | string
+  statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutShipmentInput
+  exceptions?: Prisma.ExceptionUncheckedCreateNestedManyWithoutShipmentInput
+  confirmations?: Prisma.CustomerConfirmationUncheckedCreateNestedManyWithoutShipmentInput
+}
+
+export type ShipmentCreateOrConnectWithoutWhatsappMessagesInput = {
+  where: Prisma.ShipmentWhereUniqueInput
+  create: Prisma.XOR<Prisma.ShipmentCreateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedCreateWithoutWhatsappMessagesInput>
+}
+
+export type ShipmentUpsertWithoutWhatsappMessagesInput = {
+  update: Prisma.XOR<Prisma.ShipmentUpdateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedUpdateWithoutWhatsappMessagesInput>
+  create: Prisma.XOR<Prisma.ShipmentCreateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedCreateWithoutWhatsappMessagesInput>
+  where?: Prisma.ShipmentWhereInput
+}
+
+export type ShipmentUpdateToOneWithWhereWithoutWhatsappMessagesInput = {
+  where?: Prisma.ShipmentWhereInput
+  data: Prisma.XOR<Prisma.ShipmentUpdateWithoutWhatsappMessagesInput, Prisma.ShipmentUncheckedUpdateWithoutWhatsappMessagesInput>
+}
+
+export type ShipmentUpdateWithoutWhatsappMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  trackingId?: Prisma.StringFieldUpdateOperationsInput | string
+  consigneeName?: Prisma.StringFieldUpdateOperationsInput | string
+  consigneePhone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  latitude?: Prisma.FloatFieldUpdateOperationsInput | number
+  longitude?: Prisma.FloatFieldUpdateOperationsInput | number
+  status?: Prisma.EnumStatusTypeFieldUpdateOperationsInput | $Enums.StatusType
+  otp?: Prisma.StringFieldUpdateOperationsInput | string
+  otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  assignedRider?: Prisma.RiderUpdateOneWithoutAssignedShipmentsNestedInput
+  statusEvents?: Prisma.StatusEventUpdateManyWithoutShipmentNestedInput
+  exceptions?: Prisma.ExceptionUpdateManyWithoutShipmentNestedInput
+  confirmations?: Prisma.CustomerConfirmationUpdateManyWithoutShipmentNestedInput
+}
+
+export type ShipmentUncheckedUpdateWithoutWhatsappMessagesInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  trackingId?: Prisma.StringFieldUpdateOperationsInput | string
+  consigneeName?: Prisma.StringFieldUpdateOperationsInput | string
+  consigneePhone?: Prisma.StringFieldUpdateOperationsInput | string
+  address?: Prisma.StringFieldUpdateOperationsInput | string
+  latitude?: Prisma.FloatFieldUpdateOperationsInput | number
+  longitude?: Prisma.FloatFieldUpdateOperationsInput | number
+  status?: Prisma.EnumStatusTypeFieldUpdateOperationsInput | $Enums.StatusType
+  otp?: Prisma.StringFieldUpdateOperationsInput | string
+  otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  assignedRiderId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
+  createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutShipmentNestedInput
+  exceptions?: Prisma.ExceptionUncheckedUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUncheckedUpdateManyWithoutShipmentNestedInput
 }
 
@@ -1029,6 +1163,7 @@ export type ShipmentUpdateWithoutAssignedRiderInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUpdateManyWithoutShipmentNestedInput
   statusEvents?: Prisma.StatusEventUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUpdateManyWithoutShipmentNestedInput
@@ -1047,6 +1182,7 @@ export type ShipmentUncheckedUpdateWithoutAssignedRiderInput = {
   otpVerified?: Prisma.BoolFieldUpdateOperationsInput | boolean
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   updatedAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
+  whatsappMessages?: Prisma.WhatsAppMessageUncheckedUpdateManyWithoutShipmentNestedInput
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutShipmentNestedInput
   exceptions?: Prisma.ExceptionUncheckedUpdateManyWithoutShipmentNestedInput
   confirmations?: Prisma.CustomerConfirmationUncheckedUpdateManyWithoutShipmentNestedInput
@@ -1073,12 +1209,14 @@ export type ShipmentUncheckedUpdateManyWithoutAssignedRiderInput = {
  */
 
 export type ShipmentCountOutputType = {
+  whatsappMessages: number
   statusEvents: number
   exceptions: number
   confirmations: number
 }
 
 export type ShipmentCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  whatsappMessages?: boolean | ShipmentCountOutputTypeCountWhatsappMessagesArgs
   statusEvents?: boolean | ShipmentCountOutputTypeCountStatusEventsArgs
   exceptions?: boolean | ShipmentCountOutputTypeCountExceptionsArgs
   confirmations?: boolean | ShipmentCountOutputTypeCountConfirmationsArgs
@@ -1092,6 +1230,13 @@ export type ShipmentCountOutputTypeDefaultArgs<ExtArgs extends runtime.Types.Ext
    * Select specific fields to fetch from the ShipmentCountOutputType
    */
   select?: Prisma.ShipmentCountOutputTypeSelect<ExtArgs> | null
+}
+
+/**
+ * ShipmentCountOutputType without action
+ */
+export type ShipmentCountOutputTypeCountWhatsappMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.WhatsAppMessageWhereInput
 }
 
 /**
@@ -1130,6 +1275,7 @@ export type ShipmentSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs
   assignedRiderId?: boolean
   createdAt?: boolean
   updatedAt?: boolean
+  whatsappMessages?: boolean | Prisma.Shipment$whatsappMessagesArgs<ExtArgs>
   assignedRider?: boolean | Prisma.Shipment$assignedRiderArgs<ExtArgs>
   statusEvents?: boolean | Prisma.Shipment$statusEventsArgs<ExtArgs>
   exceptions?: boolean | Prisma.Shipment$exceptionsArgs<ExtArgs>
@@ -1189,6 +1335,7 @@ export type ShipmentSelectScalar = {
 
 export type ShipmentOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "trackingId" | "consigneeName" | "consigneePhone" | "address" | "latitude" | "longitude" | "status" | "otp" | "otpVerified" | "assignedRiderId" | "createdAt" | "updatedAt", ExtArgs["result"]["shipment"]>
 export type ShipmentInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  whatsappMessages?: boolean | Prisma.Shipment$whatsappMessagesArgs<ExtArgs>
   assignedRider?: boolean | Prisma.Shipment$assignedRiderArgs<ExtArgs>
   statusEvents?: boolean | Prisma.Shipment$statusEventsArgs<ExtArgs>
   exceptions?: boolean | Prisma.Shipment$exceptionsArgs<ExtArgs>
@@ -1205,6 +1352,7 @@ export type ShipmentIncludeUpdateManyAndReturn<ExtArgs extends runtime.Types.Ext
 export type $ShipmentPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   name: "Shipment"
   objects: {
+    whatsappMessages: Prisma.$WhatsAppMessagePayload<ExtArgs>[]
     assignedRider: Prisma.$RiderPayload<ExtArgs> | null
     statusEvents: Prisma.$StatusEventPayload<ExtArgs>[]
     exceptions: Prisma.$ExceptionPayload<ExtArgs>[]
@@ -1618,6 +1766,7 @@ readonly fields: ShipmentFieldRefs;
  */
 export interface Prisma__ShipmentClient<T, Null = never, ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs, GlobalOmitOptions = {}> extends Prisma.PrismaPromise<T> {
   readonly [Symbol.toStringTag]: "PrismaPromise"
+  whatsappMessages<T extends Prisma.Shipment$whatsappMessagesArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Shipment$whatsappMessagesArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$WhatsAppMessagePayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assignedRider<T extends Prisma.Shipment$assignedRiderArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Shipment$assignedRiderArgs<ExtArgs>>): Prisma.Prisma__RiderClient<runtime.Types.Result.GetResult<Prisma.$RiderPayload<ExtArgs>, T, "findUniqueOrThrow", GlobalOmitOptions> | null, null, ExtArgs, GlobalOmitOptions>
   statusEvents<T extends Prisma.Shipment$statusEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Shipment$statusEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StatusEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   exceptions<T extends Prisma.Shipment$exceptionsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Shipment$exceptionsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ExceptionPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
@@ -2060,6 +2209,30 @@ export type ShipmentDeleteManyArgs<ExtArgs extends runtime.Types.Extensions.Inte
    * Limit how many Shipments to delete.
    */
   limit?: number
+}
+
+/**
+ * Shipment.whatsappMessages
+ */
+export type Shipment$whatsappMessagesArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the WhatsAppMessage
+   */
+  select?: Prisma.WhatsAppMessageSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the WhatsAppMessage
+   */
+  omit?: Prisma.WhatsAppMessageOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.WhatsAppMessageInclude<ExtArgs> | null
+  where?: Prisma.WhatsAppMessageWhereInput
+  orderBy?: Prisma.WhatsAppMessageOrderByWithRelationInput | Prisma.WhatsAppMessageOrderByWithRelationInput[]
+  cursor?: Prisma.WhatsAppMessageWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.WhatsAppMessageScalarFieldEnum | Prisma.WhatsAppMessageScalarFieldEnum[]
 }
 
 /**

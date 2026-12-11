@@ -109,6 +109,40 @@ async function handleMeta(request: NextRequest) {
 
 /* --------------------------------- Twilio --------------------------------- */
 
+/**
+ * URLs Twilio may have signed. The request's own URL is only correct when the
+ * app is reached directly — behind Render's proxy `request.url` resolves to
+ * the container bind address (`https://0.0.0.0:10000/...`) while Twilio signed
+ * the public hostname, so every plausible public spelling of this path is
+ * accepted. All candidates are derived from the request itself (or Render's
+ * own `RENDER_EXTERNAL_HOSTNAME`), never from user input, and a match still
+ * requires a signature made with the account's Auth Token.
+ */
+function signatureCandidates(request: NextRequest): string[] {
+  const path = request.nextUrl.pathname;
+  const urls = new Set<string>([request.url]);
+
+  const host =
+    request.headers.get("x-forwarded-host") ?? request.headers.get("host");
+  if (host) {
+    const protos = (request.headers.get("x-forwarded-proto") ?? "")
+      .split(",")
+      .map((p) => p.trim())
+      .filter(Boolean);
+    for (const proto of protos.length ? protos : ["https", "http"]) {
+      urls.add(`${proto}://${host}${path}`);
+    }
+  }
+
+  const renderHost = process.env.RENDER_EXTERNAL_HOSTNAME;
+  if (renderHost) urls.add(`https://${renderHost}${path}`);
+
+  const base = process.env.WEBHOOK_BASE_URL?.trim().replace(/\/+$/, "");
+  if (base) urls.add(`${base}${path}`);
+
+  return [...urls];
+}
+
 async function handleTwilio(request: NextRequest, signature: string) {
   const config = getTwilioConfig();
   if (!config) {
@@ -125,20 +159,19 @@ async function handleTwilio(request: NextRequest, signature: string) {
     new URLSearchParams(rawBody)
   ) as Record<string, string>;
 
+  const candidates = signatureCandidates(request);
   if (
-    !verifyTwilioSignature(signature, config.authToken, request.url, params)
+    !candidates.some((url) =>
+      verifyTwilioSignature(signature, config.authToken, url, params)
+    )
   ) {
     // Neither value is secret (both are HMACs over public form data) — this
-    // is the only way to see when the configured webhook URL and the URL the
-    // request actually arrives on disagree.
-    const expected = twilioSignature(
-      config.authToken,
-      request.url,
-      params
-    );
+    // shows which URLs were tried and what each should have produced.
     console.warn("[whatsapp] twilio signature mismatch", {
-      url: request.url,
-      expected,
+      candidates,
+      expected: candidates.map((url) =>
+        twilioSignature(config.authToken, url, params)
+      ),
       got: signature,
     });
     return Response.json({ error: "Invalid signature." }, { status: 401 });

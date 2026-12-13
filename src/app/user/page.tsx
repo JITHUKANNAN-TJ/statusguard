@@ -17,22 +17,14 @@ export const metadata = { title: "Overview" };
 export default function AdminOverviewPage() {
   return (
     <div className="space-y-6">
-      <div className="flex flex-wrap items-end justify-between gap-3">
-        <div>
-          <h1 className="text-2xl font-bold tracking-tight text-slate-900">
-            Operations overview
-          </h1>
-          <p className="mt-1 text-sm text-slate-500">
-            Live status validation across the network — every scan checked
-            before it is applied.
-          </p>
-        </div>
-        <Link
-          href="/confirm/BD70450000"
-          className="rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-sm font-medium text-slate-700 shadow-sm hover:bg-slate-50"
-        >
-          Open customer chatbot →
-        </Link>
+      <div>
+        <h1 className="text-2xl font-bold tracking-tight text-slate-900">
+          Operations overview
+        </h1>
+        <p className="mt-1 text-sm text-slate-500">
+          Live status validation across the network — every scan checked
+          before it is applied.
+        </p>
       </div>
 
       <Suspense fallback={<OverviewSkeleton />}>

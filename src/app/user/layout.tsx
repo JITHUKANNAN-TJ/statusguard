@@ -9,12 +9,12 @@ import LiveFeed from "@/components/live-feed";
 
 export default function AdminLayout({ children }: LayoutProps<"/user">) {
   return (
-    <div className="min-h-screen bg-[#f6f7fb]">
+    <div className="min-h-screen bg-slate-50">
       <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/90 backdrop-blur">
         <div className="mx-auto flex h-16 max-w-7xl items-center justify-between gap-4 px-4 sm:px-6">
           <div className="flex items-center gap-6">
             <Link href="/" className="flex items-center gap-2.5">
-              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-indigo-600 text-white">
+              <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 text-white">
                 <ShieldCheck className="h-4.5 w-4.5" />
               </span>
               <span className="font-semibold tracking-tight text-slate-900">
@@ -32,13 +32,7 @@ export default function AdminLayout({ children }: LayoutProps<"/user">) {
             </div>
           </div>
           <div className="flex items-center gap-3">
-            <Suspense
-              fallback={
-                <span className="hidden h-6 w-16 animate-pulse rounded-full bg-slate-100 sm:inline-block" />
-              }
-            >
-              <LiveFeed />
-            </Suspense>
+            <LiveFeed />
             <Suspense
               fallback={
                 <div className="h-8 w-32 animate-pulse rounded-lg bg-slate-100" />
@@ -73,7 +67,7 @@ async function UserChip() {
     return (
       <Link
         href="/login"
-        className="rounded-lg px-3 py-1.5 text-sm font-medium text-indigo-600 hover:bg-indigo-50"
+        className="rounded-lg px-3 py-1.5 text-sm font-medium text-brand-600 hover:bg-brand-50"
       >
         Sign in
       </Link>

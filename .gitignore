@@ -39,6 +39,9 @@ yarn-error.log*
 /prisma/dev.db-wal
 /prisma/dev.db-shm
 
+# proof-of-delivery uploads (default location: beside the SQLite database)
+/prisma/uploads
+
 # vercel
 .vercel
 

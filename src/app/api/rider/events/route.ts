@@ -21,6 +21,7 @@ export async function GET() {
       timestamp: true,
       reason: true,
       notes: true,
+      photoUrl: true,
       shipment: { select: { trackingId: true, consigneeName: true } },
     },
   });

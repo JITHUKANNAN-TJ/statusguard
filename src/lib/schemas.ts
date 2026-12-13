@@ -21,13 +21,15 @@ export const statusEventSchema = z.object({
   deviceFingerprint: z.string().min(8).max(128).optional(),
   otp: z.string().regex(/^\d{6}$/).optional(),
   hasPhoto: z.boolean().optional(),
+  /** URL returned by `POST /api/uploads` after a camera capture or upload. */
+  photoUrl: z
+    .string()
+    .regex(
+      /^\/api\/uploads\/[a-f0-9]{32}\.(jpg|png|webp)$/,
+      "Photo must be uploaded before it can be attached"
+    )
+    .optional(),
   notes: z.string().max(500).optional(),
-});
-
-export const confirmSchema = z.object({
-  trackingId: z.string().trim().min(4).max(64),
-  response: z.enum(["DELIVERED", "NOT_DELIVERED", "PARTIAL"]),
-  comment: z.string().max(500).optional(),
 });
 
 export const exceptionActionSchema = z.object({
@@ -42,13 +44,40 @@ export const shipmentSearchSchema = z.object({
     .optional(),
 });
 
-export const whatsappSendSchema = z.object({
-  shipmentId: z.string().trim().min(1).max(64),
-  /** Optional override so demos can target a registered test number. */
-  phone: z
+export const partnerLoginSchema = z.object({
+  code: z.string().trim().min(3).max(32),
+  pin: z.string().regex(/^\d{4,6}$/, "PIN must be 4–6 digits"),
+});
+
+const orderLineSchema = z.object({
+  productId: z.string().trim().min(1).max(64),
+  quantity: z.number().int().min(1).max(10),
+});
+
+export const orderInputSchema = z.object({
+  customerName: z.string().trim().min(2).max(80),
+  customerPhone: z
     .string()
     .trim()
-    .max(32)
-    .regex(/^[+\d\s()-]*$/, "Phone must contain only digits and + ( ) -")
-    .optional(),
+    .min(8)
+    .max(24)
+    .regex(/^[+\d\s()-]+$/, "Enter a valid phone number"),
+  address: z.string().trim().min(5).max(240),
+  landmark: z.string().trim().max(120).optional(),
+  cityId: z.string().trim().min(2).max(32),
+  pincode: z.string().trim().min(4).max(10),
+  items: z.array(orderLineSchema).min(1).max(10),
+});
+
+export const partnerActionSchema = z.object({
+  orderId: z.string().trim().min(1).max(64),
+  action: z.enum(["DISPATCH", "RECEIVE", "HANDOVER"]),
+});
+
+export const orderReleaseSchema = z.object({
+  note: z.string().trim().max(500).optional(),
+});
+
+export const aiRiskRequestSchema = z.object({
+  refresh: z.boolean().optional(),
 });

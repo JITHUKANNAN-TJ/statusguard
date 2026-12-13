@@ -9,14 +9,14 @@ import { prisma } from "./prisma";
  *    with: the shared sandbox needs no Meta developer app or business
  *    verification, only that the recipient has joined the sandbox.
  *  - **Meta WhatsApp Cloud API** (`WHATSAPP_TOKEN` + `WHATSAPP_PHONE_NUMBER_ID`)
- *    — the native integration with interactive reply buttons and templates.
+ *    — the native integration with approved templates.
  *
  * Twilio wins when both are configured. This module owns configuration, phone
  * normalisation, transport and signature verification — the routes own auth,
  * validation and business rules.
  *
- * Without either provider the feature reports itself as unconfigured and the
- * web chatbot at `/confirm/[trackingId]` remains the primary channel.
+ * WhatsApp is used for delivery OTPs and handover notifications. Without
+ * either provider the OTP is still revealed on the live tracking page.
  */
 
 const GRAPH_API_VERSION = "v22.0";
@@ -31,21 +31,16 @@ export interface MetaConfig {
   phoneNumberId: string;
   verifyToken: string;
   appSecret: string;
-  templateName?: string;
+  /** Approved template whose first body variable is the OTP. */
+  otpTemplateName?: string;
 }
 
 export interface TwilioConfig {
   accountSid: string;
   authToken: string;
   from: string;
-  /**
-   * Pre-approved Content Template SID. Twilio trial accounts cannot send
-   * free-form text at all — the API rejects `Body` with 21654 — so when this
-   * is set every outbound message goes out as that template instead.
-   */
-  contentSid?: string;
-  /** Template for in-thread replies; falls back to `contentSid` when unset. */
-  replyContentSid?: string;
+  /** Approved Content Template whose first variable is the OTP. */
+  otpContentSid?: string;
 }
 
 export function getMetaConfig(): MetaConfig | null {
@@ -58,7 +53,7 @@ export function getMetaConfig(): MetaConfig | null {
     phoneNumberId,
     verifyToken: process.env.WHATSAPP_VERIFY_TOKEN?.trim() ?? "",
     appSecret: process.env.WHATSAPP_APP_SECRET?.trim() ?? "",
-    templateName: process.env.WHATSAPP_TEMPLATE_NAME?.trim() || undefined,
+    otpTemplateName: process.env.WHATSAPP_OTP_TEMPLATE?.trim() || undefined,
   };
 }
 
@@ -68,14 +63,11 @@ export function getTwilioConfig(): TwilioConfig | null {
   if (!accountSid || !authToken) return null;
 
   const from = process.env.WHATSAPP_FROM?.trim() || TWILIO_DEFAULT_FROM;
-  const contentSid = process.env.TWILIO_CONTENT_SID?.trim() || undefined;
   return {
     accountSid,
     authToken,
     from: from.startsWith("whatsapp:") ? from : `whatsapp:${from}`,
-    contentSid,
-    replyContentSid:
-      process.env.TWILIO_REPLY_CONTENT_SID?.trim() || contentSid,
+    otpContentSid: process.env.TWILIO_OTP_CONTENT_SID?.trim() || undefined,
   };
 }
 
@@ -110,8 +102,8 @@ export function phoneKey(raw: string): string {
 
 export interface SendResult {
   ok: boolean;
-  /** Which payload actually made it: interactive | text | template */
-  mode?: "interactive" | "text" | "template";
+  /** Which payload actually made it: text | template */
+  mode?: "text" | "template";
   messageId?: string;
   error?: string;
   /** Provider error code (Meta graph code or Twilio error code). */
@@ -153,42 +145,30 @@ function failure(result: GraphError): SendResult {
   };
 }
 
-export interface InteractiveButton {
-  id: string;
-  title: string; // max 20 characters per Meta's spec
-}
-
 interface MessageContent {
   text: string;
-  buttons?: InteractiveButton[];
+  /** When set, an approved OTP template is sent instead of the text. */
   templateParam?: string;
-  /**
-   * Whether this is the initial confirmation prompt or an in-thread reply.
-   * Trial accounts send both as templates, but they may use different ones —
-   * see `TWILIO_CONTENT_SID` / `TWILIO_REPLY_CONTENT_SID`.
-   */
-  purpose?: "prompt" | "reply";
+  /** Content-template variables, e.g. `{ "1": "483920" }` for an OTP. */
+  contentVariables?: Record<string, string>;
 }
 
 /**
  * Twilio Messages API.
  *
- * With `TWILIO_CONTENT_SID` configured (required on trial accounts, which
- * reject free-form text with 21654) the message is sent as that Content
- * Template. Without it — a full account inside the 24-hour session — the
- * plain `Body` path is used, so the "reply 1 / 2 / 3" prompt works verbatim.
- * Either way the webhook parses the customer's reply identically to a button
- * tap.
+ * When the configured OTP template is set (required on trial accounts, which
+ * reject free-form text with 21654), the message is sent as that template.
+ * Without it, the plain `Body` path is used.
  */
 async function sendTwilio(
   config: TwilioConfig,
   to: string,
   content: MessageContent
 ): Promise<SendResult> {
-  const contentSid =
-    content.purpose === "reply"
-      ? (config.replyContentSid ?? config.contentSid)
-      : config.contentSid;
+  // An OTP must never fall back to the generic prompt template — that would
+  // send a message with no code in it. Only the dedicated OTP template (whose
+  // first variable is the code) is allowed.
+  const contentSid = content.templateParam ? config.otpContentSid : undefined;
 
   const body = new URLSearchParams({
     From: config.from,
@@ -197,6 +177,9 @@ async function sendTwilio(
   if (contentSid) {
     // Template sends carry no Body — Twilio renders the approved text.
     body.set("ContentSid", contentSid);
+    if (content.contentVariables) {
+      body.set("ContentVariables", JSON.stringify(content.contentVariables));
+    }
   } else {
     body.set("Body", content.text);
   }
@@ -265,35 +248,7 @@ export async function sendWhatsAppMessage(
 
   const base = { messaging_product: "whatsapp", recipient_type: "individual", to };
 
-  // 1. Interactive quick-reply buttons — the nicest experience, but only
-  //    deliverable while the 24h conversation window is open (test numbers
-  //    in development mode always qualify).
-  if (content.buttons?.length) {
-    try {
-      const res = await graphPost(config, {
-        ...base,
-        type: "interactive",
-        interactive: {
-          type: "button",
-          body: { text: content.text },
-          action: {
-            buttons: content.buttons.map((b) => ({
-              type: "reply",
-              reply: { id: b.id, title: b.title.slice(0, 20) },
-            })),
-          },
-        },
-      });
-      if (res.status < 300) {
-        return { ok: true, mode: "interactive", messageId: res.messages?.[0]?.id };
-      }
-      // fall through to plain text below
-    } catch {
-      // network problem — plain text will likely fail too, but try anyway
-    }
-  }
-
-  // 2. Plain text (supports the "reply 1 / 2 / 3" fallback).
+  // 1. Plain text (needed inside the 24-hour conversation window).
   try {
     const res = await graphPost(config, {
       ...base,
@@ -303,13 +258,14 @@ export async function sendWhatsAppMessage(
     if (res.status < 300) {
       return { ok: true, mode: "text", messageId: res.messages?.[0]?.id };
     }
-    if (content.templateParam && config.templateName) {
-      // 3. Approved template — required to re-open a closed conversation.
+    if (content.templateParam && config.otpTemplateName) {
+      // 2. Approved OTP template — required on trial accounts and to
+      //    re-open a closed conversation.
       const templateRes = await graphPost(config, {
         ...base,
         type: "template",
         template: {
-          name: config.templateName,
+          name: config.otpTemplateName,
           language: { code: "en" },
           components: [
             {
@@ -336,6 +292,85 @@ export async function sendWhatsAppMessage(
         error instanceof Error && error.name === "TimeoutError"
           ? "WhatsApp API timed out."
           : "Could not reach the WhatsApp API.",
+    };
+  }
+}
+
+/* ----------------------------------- SMS ---------------------------------- */
+
+export interface SmsConfig {
+  accountSid: string;
+  authToken: string;
+  from: string;
+}
+
+/**
+ * SMS fallback for delivery OTPs. Twilio WhatsApp senders are not always
+ * SMS-capable, so the SMS sender is explicit: set `TWILIO_SMS_FROM` to a
+ * Twilio number (or, for a quick trial, the same number with `whatsapp:`
+ * stripped). Without it, only the WhatsApp channel is attempted.
+ */
+export function getSmsConfig(): SmsConfig | null {
+  const accountSid = process.env.TWILIO_ACCOUNT_SID?.trim();
+  const authToken = process.env.TWILIO_AUTH_TOKEN?.trim();
+  const configured =
+    process.env.TWILIO_SMS_FROM?.trim() ||
+    process.env.WHATSAPP_FROM?.trim()?.replace(/^whatsapp:/i, "").trim();
+  if (!accountSid || !authToken || !configured) return null;
+  const digits = configured.replace(/\D/g, "");
+  if (digits.length < 8) return null;
+  return { accountSid, authToken, from: `+${digits}` };
+}
+
+export async function sendSms(to: string, text: string): Promise<SendResult> {
+  const config = getSmsConfig();
+  if (!config) {
+    return {
+      ok: false,
+      error:
+        "SMS is not configured. Set TWILIO_SMS_FROM to a Twilio number that can send SMS.",
+    };
+  }
+
+  const authorization = Buffer.from(
+    `${config.accountSid}:${config.authToken}`
+  ).toString("base64");
+  const body = new URLSearchParams({ From: config.from, To: to, Body: text });
+
+  try {
+    const res = await fetch(
+      `https://api.twilio.com/2010-04-01/Accounts/${config.accountSid}/Messages.json`,
+      {
+        method: "POST",
+        headers: {
+          Authorization: `Basic ${authorization}`,
+          "Content-Type": "application/x-www-form-urlencoded",
+        },
+        body,
+        signal: AbortSignal.timeout(REQUEST_TIMEOUT_MS),
+        cache: "no-store",
+      }
+    );
+    const json = (await res.json().catch(() => ({}))) as {
+      sid?: string;
+      code?: number;
+      message?: string;
+    };
+    if (res.ok && json.sid) {
+      return { ok: true, mode: "text", messageId: json.sid };
+    }
+    return {
+      ok: false,
+      error: json.message ?? "Twilio rejected the SMS.",
+      code: json.code,
+    };
+  } catch (error) {
+    return {
+      ok: false,
+      error:
+        error instanceof Error && error.name === "TimeoutError"
+          ? "SMS gateway timed out."
+          : "Could not reach the SMS gateway.",
     };
   }
 }
@@ -428,7 +463,6 @@ export async function recordWhatsAppMessage(entry: {
   kind: string;
   body: string;
   metaMessageId?: string | null;
-  response?: string | null;
 }): Promise<void> {
   try {
     await prisma.whatsAppMessage.create({
@@ -439,7 +473,6 @@ export async function recordWhatsAppMessage(entry: {
         kind: entry.kind,
         body: entry.body,
         metaMessageId: entry.metaMessageId ?? null,
-        response: entry.response ?? null,
       },
     });
   } catch (error) {

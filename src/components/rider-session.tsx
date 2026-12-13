@@ -99,8 +99,8 @@ const NAV = [
 ];
 
 /**
- * Chrome for the rider portal — its own emerald identity so it reads as a
- * separate site from the indigo operations console. Signed-out riders are
+ * Chrome for the rider portal — shared neutral shell with the operations
+ * console, so the product reads as one system. Signed-out riders are
  * always returned to the sign-in screen on `/rider`.
  */
 export function RiderShell({ children }: { children: ReactNode }) {
@@ -128,7 +128,7 @@ export function RiderShell({ children }: { children: ReactNode }) {
         title={item.label}
         className={`flex items-center gap-1.5 rounded-lg px-2.5 py-1.5 text-sm font-medium transition ${
           active
-            ? "bg-emerald-50 text-emerald-700"
+            ? "bg-brand-50 text-brand-700"
             : "text-slate-500 hover:bg-slate-100 hover:text-slate-800"
         }`}
       >
@@ -139,17 +139,17 @@ export function RiderShell({ children }: { children: ReactNode }) {
   });
 
   return (
-    <div className="flex min-h-screen flex-col bg-emerald-50/40">
-      <header className="sticky top-0 z-30 border-b border-emerald-900/10 bg-white/95 backdrop-blur">
+    <div className="flex min-h-screen flex-col bg-slate-50">
+      <header className="sticky top-0 z-30 border-b border-slate-200 bg-white/95 backdrop-blur">
         <div className="mx-auto flex h-14 max-w-3xl items-center justify-between gap-3 px-4">
           <Link href="/rider" className="flex items-center gap-2.5">
-            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-emerald-600 text-white">
+            <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-brand-700 text-white">
               <MapPin className="h-4.5 w-4.5" />
             </span>
             <span className="font-semibold tracking-tight text-slate-900">
               StatusGuard
             </span>
-            <span className="rounded-full bg-emerald-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-emerald-700">
+            <span className="rounded-full bg-slate-100 px-2 py-0.5 text-[11px] font-bold uppercase tracking-wide text-slate-600">
               Rider
             </span>
           </Link>
@@ -195,7 +195,7 @@ export function RiderShell({ children }: { children: ReactNode }) {
                   <Link
                     href={item.href}
                     className={`flex flex-col items-center gap-0.5 py-2.5 text-[11px] font-semibold ${
-                      active ? "text-emerald-600" : "text-slate-400"
+                      active ? "text-brand-700" : "text-slate-400"
                     }`}
                   >
                     <Icon className="h-5 w-5" />

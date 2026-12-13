@@ -19,6 +19,8 @@ export interface RiderShipment {
   status: string;
   otp: string;
   otpVerified: boolean;
+  /** Present when this shipment belongs to a marketplace order. */
+  orderNumber: string | null;
 }
 
 /** Shape of the session payload returned by `/api/rider/shipments`. */
@@ -61,6 +63,7 @@ export interface RiderHistoryEvent {
   timestamp: string;
   reason: string;
   notes: string | null;
+  photoUrl: string | null;
   shipment: { trackingId: string; consigneeName: string };
 }
 

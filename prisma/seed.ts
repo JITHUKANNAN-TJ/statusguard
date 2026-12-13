@@ -5,6 +5,13 @@
 import bcrypt from "bcryptjs";
 import { PrismaBetterSqlite3 } from "@prisma/adapter-better-sqlite3";
 import { PrismaClient } from "../src/generated/prisma/client";
+import { cityZone } from "../src/lib/catalog";
+import type {
+  LegStatus,
+  OrderStatus,
+  RiskLevel,
+  StatusType,
+} from "../src/generated/prisma/enums";
 
 const adapter = new PrismaBetterSqlite3({
   url: process.env.DATABASE_URL ?? "file:./prisma/dev.db",
@@ -31,17 +38,73 @@ const PLACES = {
 const jitter = (base: number, spread: number) =>
   base + (Math.random() * 2 - 1) * spread;
 
+interface DemoOrderSpec {
+  orderNumber: string;
+  trackingId: string;
+  customer: {
+    name: string;
+    phone: string;
+    address: string;
+    landmark?: string;
+    cityId: string;
+    pincode: string;
+  };
+  status: OrderStatus;
+  riskScore: number;
+  riskLevel: RiskLevel;
+  riskFlags: {
+    code: string;
+    label: string;
+    detail: string;
+    action: string;
+    weight: number;
+  }[];
+  preflightAck?: boolean;
+  preflightNote?: string;
+  items: { sku: string; quantity: number }[];
+  placedHoursAgo: number;
+  promisedInDays: number;
+  deliveredHoursAgo?: number;
+  shipment: {
+    status: StatusType;
+    riderEmployeeId?: string;
+    otp: string;
+    otpVerified?: boolean;
+    otpSentHoursAgo?: number;
+    otpChannel?: string;
+    otpError?: string;
+  };
+  legs: {
+    status: LegStatus;
+    departedHoursAgo?: number;
+    arrivedHoursAgo?: number;
+    etaInHours?: number;
+  }[];
+  events: {
+    type: string;
+    title: string;
+    detail?: string;
+    actor: string;
+    hoursAgo: number;
+  }[];
+}
+
 async function main() {
   console.log("Seeding StatusGuard demo data...");
 
   // Reset (idempotent demo database)
   await prisma.auditLog.deleteMany();
   await prisma.exception.deleteMany();
-  await prisma.customerConfirmation.deleteMany();
   await prisma.whatsAppMessage.deleteMany();
   await prisma.statusEvent.deleteMany();
   await prisma.locationPing.deleteMany();
   await prisma.session.deleteMany();
+  await prisma.orderEvent.deleteMany();
+  await prisma.shipmentLeg.deleteMany();
+  await prisma.orderItem.deleteMany();
+  await prisma.order.deleteMany();
+  await prisma.product.deleteMany();
+  await prisma.chainPartner.deleteMany();
   await prisma.shipment.deleteMany();
   await prisma.rider.deleteMany();
   await prisma.user.deleteMany();
@@ -85,6 +148,104 @@ async function main() {
           deviceFingerprint: `device-${seed.employeeId.toLowerCase()}-v1`,
           reliabilityScore: score,
         },
+      })
+    );
+  }
+
+  /* ------------------------------ Partners ------------------------------- */
+  const partnerPinHash = await bcrypt.hash("2468", 10);
+  const supplier = await prisma.chainPartner.create({
+    data: {
+      code: "SUP-01",
+      name: "Apex Supply Co.",
+      role: "SUPPLIER",
+      city: "Bengaluru",
+      latitude: 12.9121,
+      longitude: 77.6446,
+      pinHash: partnerPinHash,
+    },
+  });
+  const hub = await prisma.chainPartner.create({
+    data: {
+      code: "HUB-01",
+      name: "MetroLink Distribution",
+      role: "INTERMEDIARY",
+      city: "Bengaluru",
+      latitude: 12.9352,
+      longitude: 77.6245,
+      pinHash: partnerPinHash,
+    },
+  });
+
+  /* ------------------------------ Catalog -------------------------------- */
+  const productSeeds = [
+    {
+      sku: "APX-CHAIR-01",
+      name: "ErgoFlex Office Chair",
+      description:
+        "Mesh-back task chair with adjustable lumbar support and 4D armrests.",
+      category: "Workspace",
+      priceCents: 849_900,
+      stock: 24,
+      fragile: false,
+    },
+    {
+      sku: "APX-DESK-02",
+      name: "AeroDesk Standing Desk",
+      description:
+        "Dual-motor sit-stand desk, 120 × 60 cm bamboo top, memory presets.",
+      category: "Workspace",
+      priceCents: 2_199_900,
+      stock: 12,
+      fragile: true,
+    },
+    {
+      sku: "APX-LAMP-03",
+      name: "Halo Desk Lamp",
+      description:
+        "Dimmable LED task lamp with warm-to-cool temperature control.",
+      category: "Lighting",
+      priceCents: 229_900,
+      stock: 40,
+      fragile: true,
+    },
+    {
+      sku: "APX-MON-04",
+      name: '27" QHD Monitor',
+      description:
+        "2560 × 1440 IPS panel, 100 Hz, USB-C 65 W power delivery.",
+      category: "Electronics",
+      priceCents: 1_849_900,
+      stock: 18,
+      fragile: true,
+    },
+    {
+      sku: "APX-KEY-05",
+      name: "Tactile Mechanical Keyboard",
+      description:
+        "75% hot-swappable layout, PBT keycaps, wired and Bluetooth.",
+      category: "Electronics",
+      priceCents: 419_900,
+      stock: 60,
+      fragile: false,
+    },
+    {
+      sku: "APX-PACK-06",
+      name: "Transit Daypack 24L",
+      description:
+        "Weather-resistant commuter pack with a padded 16-inch laptop bay.",
+      category: "Travel",
+      priceCents: 349_900,
+      stock: 35,
+      fragile: false,
+    },
+  ];
+
+  const products = [];
+  for (const seed of productSeeds) {
+    products.push(
+      await prisma.product.create({
+        data: { ...seed, supplierId: supplier.id },
       })
     );
   }
@@ -272,27 +433,7 @@ async function main() {
   });
   eventCount++;
 
-  // 2. Customer denies a delivery that the system recorded as delivered.
-  const mismatchShipment = shipments[4];
-  await prisma.customerConfirmation.create({
-    data: {
-      shipmentId: mismatchShipment.id,
-      response: "NOT_DELIVERED",
-      agreed: false,
-      channel: "WEB_CHAT",
-    },
-  });
-  await prisma.exception.create({
-    data: {
-      type: "CUSTOMER_MISMATCH",
-      severity: 85,
-      detail: `Customer denies delivery of ${mismatchShipment.trackingId}, but the system records DELIVERED.`,
-      shipmentId: mismatchShipment.id,
-      status: "OPEN",
-    },
-  });
-
-  // 3. Resolved exception for the audit trail.
+  // 2. Resolved exception for the audit trail.
   await prisma.exception.create({
     data: {
       type: "SUSPICIOUS_PATTERN",
@@ -303,6 +444,402 @@ async function main() {
       resolution: "Verified with dispatcher — genuine bulk delivery at an apartment complex.",
       assignedToId: admin.id,
     },
+  });
+
+  /* --------------------------- Marketplace orders ------------------------ */
+  const riderByEmployee = new Map(riders.map((r) => [r.employeeId, r]));
+  const productBySku = new Map(products.map((p) => [p.sku, p]));
+
+  async function seedOrder(spec: DemoOrderSpec) {
+    const city = cityZone(spec.customer.cityId);
+    if (!city) throw new Error(`Unknown city ${spec.customer.cityId}`);
+
+    const lines = spec.items.map((item) => {
+      const product = productBySku.get(item.sku);
+      if (!product) throw new Error(`Unknown product ${item.sku}`);
+      return { product, quantity: item.quantity };
+    });
+    const totalCents = lines.reduce(
+      (sum, line) => sum + line.product.priceCents * line.quantity,
+      0
+    );
+
+    const placedAt = hoursAgo(spec.placedHoursAgo);
+    const promisedAt = new Date(NOW + spec.promisedInDays * 24 * 60 * 60 * 1000);
+    const rider = spec.shipment.riderEmployeeId
+      ? riderByEmployee.get(spec.shipment.riderEmployeeId)
+      : undefined;
+
+    const shipment = await prisma.shipment.create({
+      data: {
+        trackingId: spec.trackingId,
+        consigneeName: spec.customer.name,
+        consigneePhone: spec.customer.phone,
+        address: [spec.customer.address, spec.customer.landmark]
+          .filter(Boolean)
+          .join(", "),
+        latitude: jitter(city.latitude, 0.002),
+        longitude: jitter(city.longitude, 0.002),
+        status: spec.shipment.status,
+        otp: spec.shipment.otp,
+        otpVerified: spec.shipment.otpVerified ?? false,
+        otpSentAt:
+          spec.shipment.otpSentHoursAgo === undefined
+            ? null
+            : hoursAgo(spec.shipment.otpSentHoursAgo),
+        otpChannel: spec.shipment.otpChannel ?? null,
+        otpError: spec.shipment.otpError ?? null,
+        assignedRiderId: rider?.id ?? null,
+        createdAt: placedAt,
+      },
+    });
+
+    const legs = spec.legs.map((leg, index) => {
+      const seq = index + 1;
+      return {
+        seq,
+        carrier:
+          seq === 1
+            ? `${supplier.name} fleet`
+            : seq === 2
+              ? "MetroLink line-haul"
+              : "Last-mile associate",
+        fromLabel:
+          seq === 1 ? `${supplier.name} · ${supplier.city}` : hub.name,
+        toLabel:
+          seq === 1
+            ? hub.name
+            : seq === 2
+              ? "Last-mile dispatch bay"
+              : `${city.name} · customer`,
+        status: leg.status,
+        partnerId: seq === 3 ? hub.id : seq === 2 ? hub.id : supplier.id,
+        riderId: seq === 3 ? (rider?.id ?? null) : null,
+        departedAt:
+          leg.departedHoursAgo === undefined
+            ? null
+            : hoursAgo(leg.departedHoursAgo),
+        arrivedAt:
+          leg.arrivedHoursAgo === undefined ? null : hoursAgo(leg.arrivedHoursAgo),
+        etaAt:
+          leg.etaInHours === undefined
+            ? null
+            : new Date(NOW + leg.etaInHours * 60 * 60 * 1000),
+      };
+    });
+
+    const order = await prisma.order.create({
+      data: {
+        orderNumber: spec.orderNumber,
+        customerName: spec.customer.name,
+        customerPhone: spec.customer.phone,
+        address: spec.customer.address,
+        landmark: spec.customer.landmark ?? null,
+        city: city.name,
+        pincode: spec.customer.pincode,
+        latitude: city.latitude,
+        longitude: city.longitude,
+        status: spec.status,
+        totalCents,
+        riskScore: spec.riskScore,
+        riskLevel: spec.riskLevel,
+        riskFlags: JSON.stringify(spec.riskFlags),
+        preflightAck: spec.preflightAck ?? false,
+        preflightNote: spec.preflightNote ?? null,
+        placedAt,
+        promisedAt,
+        deliveredAt:
+          spec.deliveredHoursAgo === undefined
+            ? null
+            : hoursAgo(spec.deliveredHoursAgo),
+        supplierId: supplier.id,
+        intermediaryId: hub.id,
+        shipmentId: shipment.id,
+        items: {
+          create: lines.map((line) => ({
+            productId: line.product.id,
+            quantity: line.quantity,
+            unitPriceCents: line.product.priceCents,
+          })),
+        },
+        legs: { create: legs },
+      },
+    });
+
+    await prisma.orderEvent.createMany({
+      data: spec.events.map((event) => ({
+        orderId: order.id,
+        type: event.type,
+        title: event.title,
+        detail: event.detail ?? null,
+        actor: event.actor,
+        createdAt: hoursAgo(event.hoursAgo),
+      })),
+    });
+
+    return order;
+  }
+
+  await seedOrder({
+    orderNumber: "ORD-1042",
+    trackingId: "SG10240042",
+    customer: {
+      name: "Aarav Mehta",
+      phone: "+91 98450 22110",
+      address: "14, 3rd Cross, Indiranagar",
+      landmark: "Opposite Indiranagar Metro",
+      cityId: "bengaluru",
+      pincode: "560038",
+    },
+    status: "PLACED",
+    riskScore: 0,
+    riskLevel: "LOW",
+    riskFlags: [],
+    items: [
+      { sku: "APX-CHAIR-01", quantity: 1 },
+      { sku: "APX-LAMP-03", quantity: 1 },
+    ],
+    placedHoursAgo: 2,
+    promisedInDays: 1,
+    shipment: { status: "IN_TRANSIT", otp: "164203" },
+    legs: [
+      { status: "PENDING" },
+      { status: "PENDING" },
+      { status: "PENDING" },
+    ],
+    events: [
+      {
+        type: "ORDER_PLACED",
+        title: "Order placed and pre-flight cleared",
+        detail: "2 unit(s) · Bengaluru · risk 0/100",
+        actor: "Customer storefront",
+        hoursAgo: 2,
+      },
+    ],
+  });
+
+  await seedOrder({
+    orderNumber: "ORD-1043",
+    trackingId: "SG10240043",
+    customer: {
+      name: "Meera Iyer",
+      phone: "+91 99001 44552",
+      address: "Flat 7B",
+      cityId: "bengaluru",
+      pincode: "600042",
+    },
+    status: "PREFLIGHT_HOLD",
+    riskScore: 70,
+    riskLevel: "HIGH",
+    riskFlags: [
+      {
+        code: "PIN_CITY_MISMATCH",
+        label: "City and PIN code do not match",
+        detail:
+          "PIN 600042 is outside the Bengaluru routing prefixes (56).",
+        action:
+          "Re-check the city and PIN code together — mismatches cause hub misroutes.",
+        weight: 20,
+      },
+      {
+        code: "ADDRESS_INCOMPLETE",
+        label: "Address lacks a house or plot number",
+        detail:
+          "Last-mile associates cannot confirm the doorstep without a unit number.",
+        action: "Ask the customer for the house/plot number before dispatch.",
+        weight: 25,
+      },
+      {
+        code: "LANDMARK_MISSING",
+        label: "No nearby landmark",
+        detail: "Landmarks reduce doorstep search time and wrong-address attempts.",
+        action: "Capture one landmark in the order notes.",
+        weight: 10,
+      },
+      {
+        code: "HIGH_VALUE",
+        label: "High-value order",
+        detail: "Orders above ₹10,000 need verified handover evidence.",
+        action: "Require consignee OTP and photo proof at handover.",
+        weight: 15,
+      },
+    ],
+    items: [
+      { sku: "APX-MON-04", quantity: 1 },
+      { sku: "APX-DESK-02", quantity: 1 },
+    ],
+    placedHoursAgo: 5,
+    promisedInDays: 2,
+    shipment: { status: "IN_TRANSIT", otp: "907441" },
+    legs: [
+      { status: "PENDING" },
+      { status: "PENDING" },
+      { status: "PENDING" },
+    ],
+    events: [
+      {
+        type: "ORDER_PLACED",
+        title: "Order placed",
+        detail: "2 unit(s) · Bengaluru · risk 70/100",
+        actor: "Customer storefront",
+        hoursAgo: 5,
+      },
+      {
+        type: "PREFLIGHT_HOLD",
+        title: "Pre-flight hold raised",
+        detail:
+          "City and PIN code do not match · Address lacks a house or plot number · No nearby landmark · High-value order",
+        actor: "Risk engine",
+        hoursAgo: 5,
+      },
+    ],
+  });
+
+  await seedOrder({
+    orderNumber: "ORD-1044",
+    trackingId: "SG10240044",
+    customer: {
+      name: "Rahul Nair",
+      phone: "+91 98200 77331",
+      address: "22, 5th Main, Koramangala",
+      landmark: "Near Forum Mall",
+      cityId: "bengaluru",
+      pincode: "560034",
+    },
+    status: "OUT_FOR_DELIVERY",
+    riskScore: 25,
+    riskLevel: "MEDIUM",
+    riskFlags: [
+      {
+        code: "HIGH_VALUE",
+        label: "High-value order",
+        detail: "Orders above ₹10,000 need verified handover evidence.",
+        action: "Require consignee OTP and photo proof at handover.",
+        weight: 15,
+      },
+      {
+        code: "FRAGILE_MULTI_UNIT",
+        label: "Fragile multi-unit parcel",
+        detail: "3 fragile units increase transit-damage risk.",
+        action: "Add fragile packing and capture a handover photo at every leg.",
+        weight: 10,
+      },
+    ],
+    items: [
+      { sku: "APX-DESK-02", quantity: 1 },
+      { sku: "APX-LAMP-03", quantity: 2 },
+    ],
+    placedHoursAgo: 26,
+    promisedInDays: 0,
+    shipment: {
+      status: "OUT_FOR_DELIVERY",
+      riderEmployeeId: "BD-1001",
+      otp: "482915",
+      otpSentHoursAgo: 2,
+      otpChannel: "SMS",
+    },
+    legs: [
+      { status: "ARRIVED", departedHoursAgo: 24, arrivedHoursAgo: 20 },
+      { status: "ARRIVED", departedHoursAgo: 20, arrivedHoursAgo: 8 },
+      { status: "IN_TRANSIT", departedHoursAgo: 7, etaInHours: 2 },
+    ],
+    events: [
+      {
+        type: "ORDER_PLACED",
+        title: "Order placed",
+        detail: "3 unit(s) · Bengaluru · risk 25/100",
+        actor: "Customer storefront",
+        hoursAgo: 26,
+      },
+      {
+        type: "LEG_DISPATCHED",
+        title: "Apex Supply Co. dispatched the parcel",
+        detail: "Line-haul to MetroLink Distribution",
+        actor: "Apex Supply Co.",
+        hoursAgo: 24,
+      },
+      {
+        type: "LEG_ARRIVED",
+        title: "Received at MetroLink Distribution",
+        detail: "Inbound scan complete · Apex Supply Co. fleet",
+        actor: "MetroLink Distribution",
+        hoursAgo: 20,
+      },
+      {
+        type: "HANDED_OVER",
+        title: "Handed to the last-mile associate",
+        detail: "Ravi Kumar (BD-1001) · delivery due today",
+        actor: "MetroLink Distribution",
+        hoursAgo: 7,
+      },
+    ],
+  });
+
+  await seedOrder({
+    orderNumber: "ORD-1041",
+    trackingId: "SG10240041",
+    customer: {
+      name: "Sneha Kulkarni",
+      phone: "+91 90080 66554",
+      address: "8, Palm Grove, Jayanagar",
+      landmark: "Beside 4th Block park",
+      cityId: "bengaluru",
+      pincode: "560041",
+    },
+    status: "DELIVERED",
+    riskScore: 0,
+    riskLevel: "LOW",
+    riskFlags: [],
+    items: [
+      { sku: "APX-KEY-05", quantity: 1 },
+      { sku: "APX-PACK-06", quantity: 1 },
+    ],
+    placedHoursAgo: 30,
+    promisedInDays: 0,
+    deliveredHoursAgo: 3,
+    shipment: {
+      status: "DELIVERED",
+      riderEmployeeId: "BD-1002",
+      otp: "731204",
+      otpVerified: true,
+      otpSentHoursAgo: 9,
+      otpChannel: "SMS",
+    },
+    legs: [
+      { status: "DELIVERED", departedHoursAgo: 28, arrivedHoursAgo: 24 },
+      { status: "DELIVERED", departedHoursAgo: 24, arrivedHoursAgo: 12 },
+      { status: "DELIVERED", departedHoursAgo: 10, arrivedHoursAgo: 3 },
+    ],
+    events: [
+      {
+        type: "ORDER_PLACED",
+        title: "Order placed and pre-flight cleared",
+        detail: "2 unit(s) · Bengaluru · risk 0/100",
+        actor: "Customer storefront",
+        hoursAgo: 30,
+      },
+      {
+        type: "LEG_DISPATCHED",
+        title: "Apex Supply Co. dispatched the parcel",
+        detail: "Line-haul to MetroLink Distribution",
+        actor: "Apex Supply Co.",
+        hoursAgo: 28,
+      },
+      {
+        type: "HANDED_OVER",
+        title: "Handed to the last-mile associate",
+        detail: "Arun Prasad (BD-1002)",
+        actor: "MetroLink Distribution",
+        hoursAgo: 10,
+      },
+      {
+        type: "DELIVERED",
+        title: "Delivered and verified at the doorstep",
+        detail: "OTP verified · geofence and photo proof passed.",
+        actor: "Last-mile associate",
+        hoursAgo: 3,
+      },
+    ],
   });
 
   /* ------------------------------ Audit trail ---------------------------- */
@@ -351,11 +888,14 @@ async function main() {
     }
   }
 
-  console.log(`\n✔ Seeded ${shipments.length} shipments, ${riders.length} riders, ${eventCount} status events.\n`);
+  console.log(`\n✔ Seeded ${shipments.length} shipments, ${riders.length} riders, ${eventCount} status events, ${products.length} products and 4 marketplace orders.\n`);
   console.log("Demo credentials");
-  console.log("  Admin   : admin / StatusGuard@2026");
-  console.log("  Rider   : BD-1001 … BD-1005 / PIN 1234");
-  console.log("  Try     : BD-1005 (low reliability score) for the blocked-scan demo\n");
+  console.log("  Admin    : admin / StatusGuard@2026");
+  console.log("  Rider    : BD-1001 … BD-1005 / PIN 1234");
+  console.log("  Supplier : SUP-01 / PIN 2468");
+  console.log("  Hub      : HUB-01 / PIN 2468");
+  console.log("  Store    : /store   ·  Track: /track/ORD-1044");
+  console.log("  Try      : order ORD-1042 through supplier → hub → rider → OTP\n");
 }
 
 main()

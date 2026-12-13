@@ -6,6 +6,7 @@ import { statusEventSchema } from "@/lib/schemas";
 import { validateStatusUpdate } from "@/lib/pipeline";
 import { logAudit } from "@/lib/audit";
 import { publish } from "@/lib/events";
+import { syncOrderAfterRiderScan } from "@/lib/orders";
 import type { ExceptionType } from "@/generated/prisma/enums";
 
 /** Map failed pipeline checks to exception categories. */
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
           timestamp: previousEvent.timestamp.toISOString(),
         }
       : null,
-    hasPhoto: input.hasPhoto,
+    hasPhoto: input.hasPhoto || Boolean(input.photoUrl),
     otp: input.otp,
     expectedOtp: shipment.otp,
     otpVerified: shipment.otpVerified,
@@ -99,6 +100,7 @@ export async function POST(request: NextRequest) {
       distanceMeters: Math.round(result.distanceMeters),
       timestamp: new Date(input.timestamp),
       deviceFingerprint: input.deviceFingerprint ?? null,
+      photoUrl: input.photoUrl ?? null,
       notes: input.notes ?? null,
       anomalyScore: result.anomalyScore,
       verdict: result.verdict,
@@ -157,6 +159,19 @@ export async function POST(request: NextRequest) {
       where: { id: rider.id },
       data: { reliabilityScore },
     });
+  }
+
+  // Marketplace chain: keep the order status and timeline in step with the
+  // validated last-mile scan. Legacy shipments are simply ignored.
+  try {
+    await syncOrderAfterRiderScan(
+      shipment.id,
+      input.type,
+      result.verdict,
+      result.reason
+    );
+  } catch (error) {
+    console.error("[orders] rider sync failed", error);
   }
 
   publish({

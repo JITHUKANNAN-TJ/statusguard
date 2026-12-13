@@ -71,12 +71,12 @@ async function ShipmentExplorer({
           name="q"
           defaultValue={params.q ?? ""}
           placeholder="Search tracking ID or name…"
-          className="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm placeholder:text-slate-400 focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20 sm:w-72"
+          className="w-full max-w-sm rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm shadow-sm placeholder:text-slate-400 focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20 sm:w-72"
         />
         <select
           name="status"
           defaultValue={params.status ?? ""}
-          className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-indigo-500 focus:outline-none"
+          className="rounded-lg border border-slate-300 bg-white px-3 py-2.5 text-sm shadow-sm focus:border-brand-500 focus:outline-none"
         >
           <option value="">All statuses</option>
           <option value="IN_TRANSIT">In transit</option>
@@ -144,7 +144,7 @@ async function ShipmentExplorer({
                     </td>
                     <td className="px-5 py-3">
                       {s._count.exceptions > 0 ? (
-                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-rose-100 px-1.5 text-xs font-bold text-rose-700">
+                        <span className="inline-flex h-5 min-w-5 items-center justify-center rounded-full bg-red-100 px-1.5 text-xs font-bold text-red-700">
                           {s._count.exceptions}
                         </span>
                       ) : (
@@ -154,7 +154,7 @@ async function ShipmentExplorer({
                     <td className="px-5 py-3 text-right">
                       <Link
                         href={`/user/shipments/${s.id}`}
-                        className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
+                        className="text-sm font-medium text-brand-600 hover:text-brand-500"
                       >
                         Timeline →
                       </Link>

@@ -17,6 +17,48 @@ export const Role = {
 export type Role = (typeof Role)[keyof typeof Role]
 
 
+export const ChainRole = {
+  SUPPLIER: 'SUPPLIER',
+  INTERMEDIARY: 'INTERMEDIARY'
+} as const
+
+export type ChainRole = (typeof ChainRole)[keyof typeof ChainRole]
+
+
+export const OrderStatus = {
+  PLACED: 'PLACED',
+  PREFLIGHT_HOLD: 'PREFLIGHT_HOLD',
+  DISPATCHED: 'DISPATCHED',
+  AT_INTERMEDIARY: 'AT_INTERMEDIARY',
+  OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
+  DELIVERED: 'DELIVERED',
+  CANCELLED: 'CANCELLED'
+} as const
+
+export type OrderStatus = (typeof OrderStatus)[keyof typeof OrderStatus]
+
+
+export const RiskLevel = {
+  LOW: 'LOW',
+  MEDIUM: 'MEDIUM',
+  HIGH: 'HIGH'
+} as const
+
+export type RiskLevel = (typeof RiskLevel)[keyof typeof RiskLevel]
+
+
+export const LegStatus = {
+  PENDING: 'PENDING',
+  IN_TRANSIT: 'IN_TRANSIT',
+  ARRIVED: 'ARRIVED',
+  HANDED_OVER: 'HANDED_OVER',
+  DELIVERED: 'DELIVERED',
+  EXCEPTION: 'EXCEPTION'
+} as const
+
+export type LegStatus = (typeof LegStatus)[keyof typeof LegStatus]
+
+
 export const StatusType = {
   IN_TRANSIT: 'IN_TRANSIT',
   OUT_FOR_DELIVERY: 'OUT_FOR_DELIVERY',
@@ -41,7 +83,6 @@ export const ExceptionType = {
   OUT_OF_GEOFENCE: 'OUT_OF_GEOFENCE',
   TIMESTAMP_ANOMALY: 'TIMESTAMP_ANOMALY',
   IMPOSSIBLE_VELOCITY: 'IMPOSSIBLE_VELOCITY',
-  CUSTOMER_MISMATCH: 'CUSTOMER_MISMATCH',
   MISSING_POD: 'MISSING_POD',
   SUSPICIOUS_PATTERN: 'SUSPICIOUS_PATTERN',
   MANUAL_FLAG: 'MANUAL_FLAG'

@@ -8,8 +8,8 @@ import { useRiderSession } from "@/components/rider-session";
 const STATUS_TONE: Record<string, string> = {
   DELIVERED: "bg-emerald-100 text-emerald-700",
   OUT_FOR_DELIVERY: "bg-amber-100 text-amber-700",
-  IN_TRANSIT: "bg-indigo-100 text-indigo-700",
-  UNDELIVERED: "bg-rose-100 text-rose-700",
+  IN_TRANSIT: "bg-brand-100 text-brand-700",
+  UNDELIVERED: "bg-red-100 text-red-700",
   RETURNED: "bg-slate-100 text-slate-600",
 };
 
@@ -35,20 +35,20 @@ export default function RiderHomePage() {
       ? "text-emerald-600"
       : rider.reliabilityScore >= 75
         ? "text-amber-600"
-        : "text-rose-600";
+        : "text-red-600";
 
   return (
     <div className="space-y-6">
       {/* Rider card */}
       <div className="card overflow-hidden">
-        <div className="bg-emerald-600 px-5 py-4 text-white">
-          <p className="text-xs font-semibold uppercase tracking-wider text-emerald-100">
+        <div className="bg-brand-800 px-5 py-4 text-white">
+          <p className="text-xs font-semibold uppercase tracking-wider text-brand-200">
             Rider portal
           </p>
           <h1 className="mt-1 text-xl font-bold tracking-tight">
             {rider.name}
           </h1>
-          <p className="mt-0.5 text-sm text-emerald-100">
+          <p className="mt-0.5 text-sm text-brand-200">
             {rider.employeeId}
             {rider.phone ? ` · ${rider.phone}` : ""}
           </p>
@@ -100,7 +100,7 @@ export default function RiderHomePage() {
               <li key={s.id}>
                 <Link
                   href={`/rider/scan/${s.id}`}
-                  className="card flex items-center gap-4 p-4 transition hover:border-emerald-300 hover:shadow-md"
+                  className="card flex items-center gap-4 p-4 transition hover:border-brand-300 hover:shadow-md"
                 >
                   <div className="min-w-0 flex-1">
                     <div className="flex flex-wrap items-center gap-2">
@@ -122,7 +122,7 @@ export default function RiderHomePage() {
                       {s.address}
                     </p>
                   </div>
-                  <span className="flex shrink-0 items-center gap-1 rounded-lg bg-emerald-600 px-3 py-2 text-xs font-semibold text-white shadow-sm">
+                  <span className="flex shrink-0 items-center gap-1 rounded-lg bg-brand-700 px-3 py-2 text-xs font-semibold text-white shadow-sm">
                     Scan
                     <ArrowRight className="h-3.5 w-3.5" />
                   </span>

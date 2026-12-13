@@ -3,14 +3,14 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { requireAdmin } from "@/lib/guards";
 import { prisma } from "@/lib/prisma";
-import { getProvider } from "@/lib/whatsapp";
 import {
   ExceptionStatusBadge,
   StatusBadge,
   VerdictBadge,
 } from "@/components/badges";
+import AiRiskPanel from "@/components/ai-risk-panel";
+import { getLatestRiskAnalysis, parseRiskBaseline } from "@/lib/ai-risk";
 import { formatDateTime } from "@/lib/format";
-import WhatsAppConfirm from "@/components/whatsapp-confirm";
 
 export const metadata = { title: "Shipment timeline" };
 
@@ -43,13 +43,25 @@ async function ShipmentDetail({
         include: { rider: { select: { name: true, employeeId: true } } },
       },
       exceptions: { orderBy: { createdAt: "desc" } },
-      confirmations: { orderBy: { createdAt: "desc" } },
       whatsappMessages: { orderBy: { createdAt: "asc" }, take: 60 },
+      order: {
+        select: {
+          id: true,
+          riskScore: true,
+          riskLevel: true,
+          riskFlags: true,
+          status: true,
+        },
+      },
     },
   });
 
   if (!shipment) notFound();
-  const whatsappProvider = getProvider();
+
+  const baseline = shipment.order ? parseRiskBaseline(shipment.order) : null;
+  const latestAnalysis = shipment.order
+    ? await getLatestRiskAnalysis(shipment.order.id)
+    : null;
 
   return (
     <div className="space-y-6">
@@ -84,6 +96,14 @@ async function ShipmentDetail({
         </div>
       </div>
 
+      {shipment.order && baseline && (
+        <AiRiskPanel
+          orderId={shipment.order.id}
+          initial={latestAnalysis}
+          baseline={baseline}
+        />
+      )}
+
       <div className="grid gap-6 lg:grid-cols-3">
         {/* Timeline */}
         <div className="card p-5 lg:col-span-2">
@@ -100,7 +120,7 @@ async function ShipmentDetail({
                       ? "bg-emerald-500"
                       : event.verdict === "REVIEW"
                         ? "bg-amber-500"
-                        : "bg-rose-500"
+                        : "bg-red-500"
                   }`}
                 />
                 <div className="min-w-0 flex-1">
@@ -155,63 +175,36 @@ async function ShipmentDetail({
             </ul>
           </div>
 
-          {/* Customer confirmations */}
+          {/* Delivery message log */}
           <div className="card p-5">
-            <h2 className="font-semibold text-slate-900">
-              Customer confirmations
-            </h2>
+            <h2 className="font-semibold text-slate-900">Delivery messages</h2>
             <ul className="mt-3 space-y-2.5">
-              {shipment.confirmations.length === 0 && (
+              {shipment.whatsappMessages.length === 0 && (
                 <li className="text-sm text-slate-400">
-                  No customer confirmations yet.
+                  No messages sent yet. OTP and handover updates appear here.
                 </li>
               )}
-              {shipment.confirmations.map((c) => (
+              {shipment.whatsappMessages.map((message) => (
                 <li
-                  key={c.id}
+                  key={message.id}
                   className="rounded-lg bg-slate-50 px-3.5 py-2.5 text-sm"
                 >
                   <div className="flex items-center justify-between gap-2">
-                    <span className="text-slate-700">
-                      {c.response.replace(/_/g, " ")}
+                    <span className="text-xs font-semibold uppercase tracking-wide text-slate-500">
+                      {message.direction === "OUTBOUND" ? "Sent" : "Received"} ·{" "}
+                      {message.kind.toLowerCase()}
                     </span>
-                    <span
-                      className={`text-xs font-semibold ${c.agreed ? "text-emerald-600" : "text-rose-600"}`}
-                    >
-                      {c.agreed ? "agrees" : "mismatch"}
+                    <span className="text-[11px] text-slate-400">
+                      {formatDateTime(message.createdAt)}
                     </span>
                   </div>
-                  <div className="mt-1 flex items-center justify-between gap-2 text-[11px] text-slate-400">
-                    <span>
-                      {c.channel === "WHATSAPP" ? "WhatsApp" : "Web chatbot"}
-                    </span>
-                    <span>{formatDateTime(c.createdAt)}</span>
-                  </div>
+                  <p className="mt-1 whitespace-pre-wrap text-slate-600">
+                    {message.body}
+                  </p>
                 </li>
               ))}
             </ul>
-            <Link
-              href={`/confirm/${shipment.trackingId}`}
-              className="mt-4 block rounded-lg border border-slate-300 bg-white px-3.5 py-2 text-center text-sm font-medium text-slate-700 hover:bg-slate-50"
-            >
-              Open chatbot as customer →
-            </Link>
           </div>
-
-          {/* WhatsApp channel */}
-          <WhatsAppConfirm
-            shipmentId={shipment.id}
-            consigneePhone={shipment.consigneePhone}
-            configured={whatsappProvider !== null}
-            provider={whatsappProvider}
-            thread={shipment.whatsappMessages.map((m) => ({
-              id: m.id,
-              direction: m.direction,
-              kind: m.kind,
-              body: m.body,
-              createdAt: m.createdAt.toISOString(),
-            }))}
-          />
         </div>
       </div>
     </div>

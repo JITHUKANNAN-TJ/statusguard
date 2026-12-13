@@ -31,13 +31,13 @@ export default function ProfilePage() {
       ? "text-emerald-600"
       : rider.reliabilityScore >= 75
         ? "text-amber-600"
-        : "text-rose-600";
+        : "text-red-600";
   const device = fingerprint ?? rider.deviceFingerprint ?? "Not enrolled";
 
   return (
     <div className="space-y-5">
       <div className="card p-6 text-center">
-        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-emerald-600 text-xl font-bold text-white">
+        <span className="mx-auto flex h-16 w-16 items-center justify-center rounded-full bg-brand-700 text-xl font-bold text-white">
           {initials}
         </span>
         <h1 className="mt-3 text-xl font-bold tracking-tight text-slate-900">
@@ -66,7 +66,7 @@ export default function ProfilePage() {
           valueClass={reliabilityTone}
         />
         <div className="flex items-start gap-4 py-3.5">
-          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-emerald-50 text-emerald-600">
+          <span className="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-brand-50 text-brand-700">
             <Fingerprint className="h-4.5 w-4.5" />
           </span>
           <div className="min-w-0">
@@ -83,7 +83,7 @@ export default function ProfilePage() {
       <button
         type="button"
         onClick={() => signOut()}
-        className="w-full rounded-lg border border-rose-200 bg-white px-4 py-3 text-sm font-semibold text-rose-600 shadow-sm transition hover:bg-rose-50"
+        className="w-full rounded-lg border border-red-200 bg-white px-4 py-3 text-sm font-semibold text-red-600 shadow-sm transition hover:bg-red-50"
       >
         Sign out of rider portal
       </button>

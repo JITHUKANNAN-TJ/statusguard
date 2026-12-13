@@ -56,6 +56,24 @@ export function Camera(props: Props) {
   );
 }
 
+export function UploadIcon(props: Props) {
+  return (
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.8}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      aria-hidden
+      {...props}
+    >
+      <path d="M12 16V4M7.5 8.5L12 4l4.5 4.5" />
+      <path d="M4 15v4a1 1 0 001 1h14a1 1 0 001-1v-4" />
+    </svg>
+  );
+}
+
 export function ChatIcon(props: Props) {
   return (
     <svg

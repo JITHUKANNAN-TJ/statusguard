@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useEffect, useState } from "react";
@@ -8,7 +9,7 @@ import type { RiderHistoryEvent } from "@/lib/rider-types";
 const VERDICT_TONE: Record<string, { chip: string; label: string }> = {
   ACCEPTED: { chip: "bg-emerald-100 text-emerald-700", label: "Accepted" },
   REVIEW: { chip: "bg-amber-100 text-amber-700", label: "Held" },
-  BLOCKED: { chip: "bg-rose-100 text-rose-700", label: "Blocked" },
+  BLOCKED: { chip: "bg-red-100 text-red-700", label: "Blocked" },
 };
 
 /** The rider's own scan history — every verdict, in order. */
@@ -113,6 +114,22 @@ export default function HistoryPage() {
               {e.notes && (
                 <p className="mt-2 rounded-lg bg-slate-50 px-3 py-2 text-xs text-slate-500">
                   Note: {e.notes}
+                </p>
+              )}
+              {e.photoUrl && (
+                <p className="mt-2">
+                  <a
+                    href={e.photoUrl}
+                    target="_blank"
+                    rel="noreferrer"
+                    className="block rounded-lg border border-slate-200 bg-slate-50"
+                  >
+                    <img
+                      src={e.photoUrl}
+                      alt={`Proof of delivery for ${e.shipment.trackingId}`}
+                      className="h-28 w-full rounded-lg object-cover"
+                    />
+                  </a>
                 </p>
               )}
             </li>

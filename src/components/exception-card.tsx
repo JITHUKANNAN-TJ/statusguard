@@ -1,3 +1,4 @@
+/* eslint-disable @next/next/no-img-element */
 "use client";
 
 import { useState } from "react";
@@ -18,6 +19,7 @@ export interface ExceptionDto {
   resolution: string | null;
   eventVerdict: string | null;
   eventDistance: number | null;
+  eventPhotoUrl: string | null;
 }
 
 export default function ExceptionCard({ exception }: { exception: ExceptionDto }) {
@@ -89,6 +91,23 @@ export default function ExceptionCard({ exception }: { exception: ExceptionDto }
         <span>{formatDateTime(exception.createdAt)}</span>
       </div>
 
+      {exception.eventPhotoUrl && (
+        <p className="mt-3">
+          <a
+            href={exception.eventPhotoUrl}
+            target="_blank"
+            rel="noreferrer"
+            className="block"
+          >
+            <img
+              src={exception.eventPhotoUrl}
+              alt={`Proof of delivery for ${exception.trackingId}`}
+              className="h-36 w-56 rounded-lg border border-slate-200 object-cover"
+            />
+          </a>
+        </p>
+      )}
+
       {exception.resolution && (
         <p className="mt-3 rounded-lg bg-emerald-50 px-3.5 py-2.5 text-sm text-emerald-800">
           <strong className="font-semibold">Resolution:</strong>{" "}
@@ -103,7 +122,7 @@ export default function ExceptionCard({ exception }: { exception: ExceptionDto }
               type="button"
               onClick={() => act("RESOLVE")}
               disabled={!!busy}
-              className="rounded-lg bg-emerald-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-60"
+              className="rounded-lg bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 disabled:opacity-60"
             >
               {busy === "RESOLVE" ? "Resolving…" : "Resolve"}
             </button>
@@ -111,7 +130,7 @@ export default function ExceptionCard({ exception }: { exception: ExceptionDto }
               type="button"
               onClick={() => act("ESCALATE")}
               disabled={!!busy}
-              className="rounded-lg bg-rose-600 px-3.5 py-2 text-sm font-semibold text-white shadow-sm hover:bg-rose-500 disabled:opacity-60"
+              className="rounded-lg border border-red-200 bg-white px-3.5 py-2 text-sm font-semibold text-red-700 shadow-sm hover:bg-red-50 disabled:opacity-60"
             >
               {busy === "ESCALATE" ? "Escalating…" : "Escalate"}
             </button>
@@ -141,13 +160,13 @@ export default function ExceptionCard({ exception }: { exception: ExceptionDto }
             value={note}
             onChange={(e) => setNote(e.target.value)}
             placeholder="Resolution note (optional)"
-            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-indigo-500 focus:outline-none focus:ring-2 focus:ring-indigo-500/20"
+            className="flex-1 rounded-lg border border-slate-300 px-3 py-2 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
           <button
             type="button"
             onClick={() => act("RESOLVE")}
             disabled={!!busy}
-            className="rounded-lg bg-slate-900 px-3.5 py-2 text-sm font-semibold text-white hover:bg-slate-800 disabled:opacity-60"
+            className="rounded-lg bg-brand-700 px-3.5 py-2 text-sm font-semibold text-white hover:bg-brand-800 disabled:opacity-60"
           >
             Save
           </button>
@@ -155,7 +174,7 @@ export default function ExceptionCard({ exception }: { exception: ExceptionDto }
       )}
 
       {error && (
-        <p className="mt-3 text-sm text-rose-600" role="alert">
+        <p className="mt-3 text-sm text-red-600" role="alert">
           {error}
         </p>
       )}

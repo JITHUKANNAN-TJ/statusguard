@@ -48,11 +48,6 @@ export type StatusEvent = Prisma.StatusEventModel
  */
 export type LocationPing = Prisma.LocationPingModel
 /**
- * Model CustomerConfirmation
- * 
- */
-export type CustomerConfirmation = Prisma.CustomerConfirmationModel
-/**
  * Model Exception
  * 
  */
@@ -69,3 +64,40 @@ export type AuditLog = Prisma.AuditLogModel
  * ops console and as the idempotency guard against webhook redeliveries.
  */
 export type WhatsAppMessage = Prisma.WhatsAppMessageModel
+/**
+ * Model ChainPartner
+ * A seller in the chain: the main provider (SUPPLIER) or the intermediate
+ * distribution hub (INTERMEDIARY).
+ */
+export type ChainPartner = Prisma.ChainPartnerModel
+/**
+ * Model Product
+ * 
+ */
+export type Product = Prisma.ProductModel
+/**
+ * Model Order
+ * 
+ */
+export type Order = Prisma.OrderModel
+/**
+ * Model OrderItem
+ * 
+ */
+export type OrderItem = Prisma.OrderItemModel
+/**
+ * Model ShipmentLeg
+ * 
+ */
+export type ShipmentLeg = Prisma.ShipmentLegModel
+/**
+ * Model OrderEvent
+ * 
+ */
+export type OrderEvent = Prisma.OrderEventModel
+/**
+ * Model AiRiskAnalysis
+ * A local-LLM risk proposal for an order's live delivery track.
+ * Advisory only: it never changes order status, holds or exceptions.
+ */
+export type AiRiskAnalysis = Prisma.AiRiskAnalysisModel

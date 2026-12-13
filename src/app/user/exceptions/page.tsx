@@ -41,7 +41,7 @@ async function ExceptionList() {
     orderBy: [{ status: "asc" }, { severity: "desc" }, { createdAt: "desc" }],
     include: {
       shipment: { select: { trackingId: true, consigneeName: true } },
-      statusEvent: { select: { verdict: true, distanceMeters: true } },
+      statusEvent: { select: { verdict: true, distanceMeters: true, photoUrl: true } },
     },
   });
 
@@ -58,6 +58,7 @@ async function ExceptionList() {
     resolution: ex.resolution,
     eventVerdict: ex.statusEvent?.verdict ?? null,
     eventDistance: ex.statusEvent?.distanceMeters ?? null,
+    eventPhotoUrl: ex.statusEvent?.photoUrl ?? null,
   }));
 
   if (dtos.length === 0) {

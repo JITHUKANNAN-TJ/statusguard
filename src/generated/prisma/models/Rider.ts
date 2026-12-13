@@ -243,6 +243,7 @@ export type RiderWhereInput = {
   statusEvents?: Prisma.StatusEventListRelationFilter
   locationPings?: Prisma.LocationPingListRelationFilter
   assignedShipments?: Prisma.ShipmentListRelationFilter
+  legs?: Prisma.ShipmentLegListRelationFilter
 }
 
 export type RiderOrderByWithRelationInput = {
@@ -257,6 +258,7 @@ export type RiderOrderByWithRelationInput = {
   statusEvents?: Prisma.StatusEventOrderByRelationAggregateInput
   locationPings?: Prisma.LocationPingOrderByRelationAggregateInput
   assignedShipments?: Prisma.ShipmentOrderByRelationAggregateInput
+  legs?: Prisma.ShipmentLegOrderByRelationAggregateInput
 }
 
 export type RiderWhereUniqueInput = Prisma.AtLeast<{
@@ -274,6 +276,7 @@ export type RiderWhereUniqueInput = Prisma.AtLeast<{
   statusEvents?: Prisma.StatusEventListRelationFilter
   locationPings?: Prisma.LocationPingListRelationFilter
   assignedShipments?: Prisma.ShipmentListRelationFilter
+  legs?: Prisma.ShipmentLegListRelationFilter
 }, "id" | "employeeId">
 
 export type RiderOrderByWithAggregationInput = {
@@ -318,6 +321,7 @@ export type RiderCreateInput = {
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutRiderInput
   locationPings?: Prisma.LocationPingCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegCreateNestedManyWithoutRiderInput
 }
 
 export type RiderUncheckedCreateInput = {
@@ -332,6 +336,7 @@ export type RiderUncheckedCreateInput = {
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutRiderInput
   locationPings?: Prisma.LocationPingUncheckedCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentUncheckedCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegUncheckedCreateNestedManyWithoutRiderInput
 }
 
 export type RiderUpdateInput = {
@@ -346,6 +351,7 @@ export type RiderUpdateInput = {
   statusEvents?: Prisma.StatusEventUpdateManyWithoutRiderNestedInput
   locationPings?: Prisma.LocationPingUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderUncheckedUpdateInput = {
@@ -360,6 +366,7 @@ export type RiderUncheckedUpdateInput = {
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutRiderNestedInput
   locationPings?: Prisma.LocationPingUncheckedUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUncheckedUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUncheckedUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderCreateManyInput = {
@@ -498,6 +505,22 @@ export type RiderUpdateOneRequiredWithoutLocationPingsNestedInput = {
   update?: Prisma.XOR<Prisma.XOR<Prisma.RiderUpdateToOneWithWhereWithoutLocationPingsInput, Prisma.RiderUpdateWithoutLocationPingsInput>, Prisma.RiderUncheckedUpdateWithoutLocationPingsInput>
 }
 
+export type RiderCreateNestedOneWithoutLegsInput = {
+  create?: Prisma.XOR<Prisma.RiderCreateWithoutLegsInput, Prisma.RiderUncheckedCreateWithoutLegsInput>
+  connectOrCreate?: Prisma.RiderCreateOrConnectWithoutLegsInput
+  connect?: Prisma.RiderWhereUniqueInput
+}
+
+export type RiderUpdateOneWithoutLegsNestedInput = {
+  create?: Prisma.XOR<Prisma.RiderCreateWithoutLegsInput, Prisma.RiderUncheckedCreateWithoutLegsInput>
+  connectOrCreate?: Prisma.RiderCreateOrConnectWithoutLegsInput
+  upsert?: Prisma.RiderUpsertWithoutLegsInput
+  disconnect?: Prisma.RiderWhereInput | boolean
+  delete?: Prisma.RiderWhereInput | boolean
+  connect?: Prisma.RiderWhereUniqueInput
+  update?: Prisma.XOR<Prisma.XOR<Prisma.RiderUpdateToOneWithWhereWithoutLegsInput, Prisma.RiderUpdateWithoutLegsInput>, Prisma.RiderUncheckedUpdateWithoutLegsInput>
+}
+
 export type RiderCreateWithoutAssignedShipmentsInput = {
   id?: string
   employeeId: string
@@ -509,6 +532,7 @@ export type RiderCreateWithoutAssignedShipmentsInput = {
   reliabilityScore?: number
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutRiderInput
   locationPings?: Prisma.LocationPingCreateNestedManyWithoutRiderInput
+  legs?: Prisma.ShipmentLegCreateNestedManyWithoutRiderInput
 }
 
 export type RiderUncheckedCreateWithoutAssignedShipmentsInput = {
@@ -522,6 +546,7 @@ export type RiderUncheckedCreateWithoutAssignedShipmentsInput = {
   reliabilityScore?: number
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutRiderInput
   locationPings?: Prisma.LocationPingUncheckedCreateNestedManyWithoutRiderInput
+  legs?: Prisma.ShipmentLegUncheckedCreateNestedManyWithoutRiderInput
 }
 
 export type RiderCreateOrConnectWithoutAssignedShipmentsInput = {
@@ -551,6 +576,7 @@ export type RiderUpdateWithoutAssignedShipmentsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   statusEvents?: Prisma.StatusEventUpdateManyWithoutRiderNestedInput
   locationPings?: Prisma.LocationPingUpdateManyWithoutRiderNestedInput
+  legs?: Prisma.ShipmentLegUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderUncheckedUpdateWithoutAssignedShipmentsInput = {
@@ -564,6 +590,7 @@ export type RiderUncheckedUpdateWithoutAssignedShipmentsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutRiderNestedInput
   locationPings?: Prisma.LocationPingUncheckedUpdateManyWithoutRiderNestedInput
+  legs?: Prisma.ShipmentLegUncheckedUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderCreateWithoutStatusEventsInput = {
@@ -577,6 +604,7 @@ export type RiderCreateWithoutStatusEventsInput = {
   reliabilityScore?: number
   locationPings?: Prisma.LocationPingCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegCreateNestedManyWithoutRiderInput
 }
 
 export type RiderUncheckedCreateWithoutStatusEventsInput = {
@@ -590,6 +618,7 @@ export type RiderUncheckedCreateWithoutStatusEventsInput = {
   reliabilityScore?: number
   locationPings?: Prisma.LocationPingUncheckedCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentUncheckedCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegUncheckedCreateNestedManyWithoutRiderInput
 }
 
 export type RiderCreateOrConnectWithoutStatusEventsInput = {
@@ -619,6 +648,7 @@ export type RiderUpdateWithoutStatusEventsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   locationPings?: Prisma.LocationPingUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderUncheckedUpdateWithoutStatusEventsInput = {
@@ -632,6 +662,7 @@ export type RiderUncheckedUpdateWithoutStatusEventsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   locationPings?: Prisma.LocationPingUncheckedUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUncheckedUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUncheckedUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderCreateWithoutLocationPingsInput = {
@@ -645,6 +676,7 @@ export type RiderCreateWithoutLocationPingsInput = {
   reliabilityScore?: number
   statusEvents?: Prisma.StatusEventCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegCreateNestedManyWithoutRiderInput
 }
 
 export type RiderUncheckedCreateWithoutLocationPingsInput = {
@@ -658,6 +690,7 @@ export type RiderUncheckedCreateWithoutLocationPingsInput = {
   reliabilityScore?: number
   statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutRiderInput
   assignedShipments?: Prisma.ShipmentUncheckedCreateNestedManyWithoutAssignedRiderInput
+  legs?: Prisma.ShipmentLegUncheckedCreateNestedManyWithoutRiderInput
 }
 
 export type RiderCreateOrConnectWithoutLocationPingsInput = {
@@ -687,6 +720,7 @@ export type RiderUpdateWithoutLocationPingsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   statusEvents?: Prisma.StatusEventUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUpdateManyWithoutRiderNestedInput
 }
 
 export type RiderUncheckedUpdateWithoutLocationPingsInput = {
@@ -700,6 +734,79 @@ export type RiderUncheckedUpdateWithoutLocationPingsInput = {
   reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
   statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutRiderNestedInput
   assignedShipments?: Prisma.ShipmentUncheckedUpdateManyWithoutAssignedRiderNestedInput
+  legs?: Prisma.ShipmentLegUncheckedUpdateManyWithoutRiderNestedInput
+}
+
+export type RiderCreateWithoutLegsInput = {
+  id?: string
+  employeeId: string
+  name: string
+  phone: string
+  pinHash: string
+  deviceFingerprint: string
+  active?: boolean
+  reliabilityScore?: number
+  statusEvents?: Prisma.StatusEventCreateNestedManyWithoutRiderInput
+  locationPings?: Prisma.LocationPingCreateNestedManyWithoutRiderInput
+  assignedShipments?: Prisma.ShipmentCreateNestedManyWithoutAssignedRiderInput
+}
+
+export type RiderUncheckedCreateWithoutLegsInput = {
+  id?: string
+  employeeId: string
+  name: string
+  phone: string
+  pinHash: string
+  deviceFingerprint: string
+  active?: boolean
+  reliabilityScore?: number
+  statusEvents?: Prisma.StatusEventUncheckedCreateNestedManyWithoutRiderInput
+  locationPings?: Prisma.LocationPingUncheckedCreateNestedManyWithoutRiderInput
+  assignedShipments?: Prisma.ShipmentUncheckedCreateNestedManyWithoutAssignedRiderInput
+}
+
+export type RiderCreateOrConnectWithoutLegsInput = {
+  where: Prisma.RiderWhereUniqueInput
+  create: Prisma.XOR<Prisma.RiderCreateWithoutLegsInput, Prisma.RiderUncheckedCreateWithoutLegsInput>
+}
+
+export type RiderUpsertWithoutLegsInput = {
+  update: Prisma.XOR<Prisma.RiderUpdateWithoutLegsInput, Prisma.RiderUncheckedUpdateWithoutLegsInput>
+  create: Prisma.XOR<Prisma.RiderCreateWithoutLegsInput, Prisma.RiderUncheckedCreateWithoutLegsInput>
+  where?: Prisma.RiderWhereInput
+}
+
+export type RiderUpdateToOneWithWhereWithoutLegsInput = {
+  where?: Prisma.RiderWhereInput
+  data: Prisma.XOR<Prisma.RiderUpdateWithoutLegsInput, Prisma.RiderUncheckedUpdateWithoutLegsInput>
+}
+
+export type RiderUpdateWithoutLegsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  employeeId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  deviceFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  statusEvents?: Prisma.StatusEventUpdateManyWithoutRiderNestedInput
+  locationPings?: Prisma.LocationPingUpdateManyWithoutRiderNestedInput
+  assignedShipments?: Prisma.ShipmentUpdateManyWithoutAssignedRiderNestedInput
+}
+
+export type RiderUncheckedUpdateWithoutLegsInput = {
+  id?: Prisma.StringFieldUpdateOperationsInput | string
+  employeeId?: Prisma.StringFieldUpdateOperationsInput | string
+  name?: Prisma.StringFieldUpdateOperationsInput | string
+  phone?: Prisma.StringFieldUpdateOperationsInput | string
+  pinHash?: Prisma.StringFieldUpdateOperationsInput | string
+  deviceFingerprint?: Prisma.StringFieldUpdateOperationsInput | string
+  active?: Prisma.BoolFieldUpdateOperationsInput | boolean
+  reliabilityScore?: Prisma.FloatFieldUpdateOperationsInput | number
+  statusEvents?: Prisma.StatusEventUncheckedUpdateManyWithoutRiderNestedInput
+  locationPings?: Prisma.LocationPingUncheckedUpdateManyWithoutRiderNestedInput
+  assignedShipments?: Prisma.ShipmentUncheckedUpdateManyWithoutAssignedRiderNestedInput
 }
 
 
@@ -711,12 +818,14 @@ export type RiderCountOutputType = {
   statusEvents: number
   locationPings: number
   assignedShipments: number
+  legs: number
 }
 
 export type RiderCountOutputTypeSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   statusEvents?: boolean | RiderCountOutputTypeCountStatusEventsArgs
   locationPings?: boolean | RiderCountOutputTypeCountLocationPingsArgs
   assignedShipments?: boolean | RiderCountOutputTypeCountAssignedShipmentsArgs
+  legs?: boolean | RiderCountOutputTypeCountLegsArgs
 }
 
 /**
@@ -750,6 +859,13 @@ export type RiderCountOutputTypeCountAssignedShipmentsArgs<ExtArgs extends runti
   where?: Prisma.ShipmentWhereInput
 }
 
+/**
+ * RiderCountOutputType without action
+ */
+export type RiderCountOutputTypeCountLegsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  where?: Prisma.ShipmentLegWhereInput
+}
+
 
 export type RiderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetSelect<{
   id?: boolean
@@ -763,6 +879,7 @@ export type RiderSelect<ExtArgs extends runtime.Types.Extensions.InternalArgs = 
   statusEvents?: boolean | Prisma.Rider$statusEventsArgs<ExtArgs>
   locationPings?: boolean | Prisma.Rider$locationPingsArgs<ExtArgs>
   assignedShipments?: boolean | Prisma.Rider$assignedShipmentsArgs<ExtArgs>
+  legs?: boolean | Prisma.Rider$legsArgs<ExtArgs>
   _count?: boolean | Prisma.RiderCountOutputTypeDefaultArgs<ExtArgs>
 }, ExtArgs["result"]["rider"]>
 
@@ -804,6 +921,7 @@ export type RiderInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs =
   statusEvents?: boolean | Prisma.Rider$statusEventsArgs<ExtArgs>
   locationPings?: boolean | Prisma.Rider$locationPingsArgs<ExtArgs>
   assignedShipments?: boolean | Prisma.Rider$assignedShipmentsArgs<ExtArgs>
+  legs?: boolean | Prisma.Rider$legsArgs<ExtArgs>
   _count?: boolean | Prisma.RiderCountOutputTypeDefaultArgs<ExtArgs>
 }
 export type RiderIncludeCreateManyAndReturn<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {}
@@ -815,6 +933,7 @@ export type $RiderPayload<ExtArgs extends runtime.Types.Extensions.InternalArgs 
     statusEvents: Prisma.$StatusEventPayload<ExtArgs>[]
     locationPings: Prisma.$LocationPingPayload<ExtArgs>[]
     assignedShipments: Prisma.$ShipmentPayload<ExtArgs>[]
+    legs: Prisma.$ShipmentLegPayload<ExtArgs>[]
   }
   scalars: runtime.Types.Extensions.GetPayloadResult<{
     id: string
@@ -1222,6 +1341,7 @@ export interface Prisma__RiderClient<T, Null = never, ExtArgs extends runtime.Ty
   statusEvents<T extends Prisma.Rider$statusEventsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rider$statusEventsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$StatusEventPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   locationPings<T extends Prisma.Rider$locationPingsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rider$locationPingsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$LocationPingPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   assignedShipments<T extends Prisma.Rider$assignedShipmentsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rider$assignedShipmentsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShipmentPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
+  legs<T extends Prisma.Rider$legsArgs<ExtArgs> = {}>(args?: Prisma.Subset<T, Prisma.Rider$legsArgs<ExtArgs>>): Prisma.PrismaPromise<runtime.Types.Result.GetResult<Prisma.$ShipmentLegPayload<ExtArgs>, T, "findMany", GlobalOmitOptions> | Null>
   /**
    * Attaches callbacks for the resolution and/or rejection of the Promise.
    * @param onfulfilled The callback to execute when the Promise is resolved.
@@ -1719,6 +1839,30 @@ export type Rider$assignedShipmentsArgs<ExtArgs extends runtime.Types.Extensions
   take?: number
   skip?: number
   distinct?: Prisma.ShipmentScalarFieldEnum | Prisma.ShipmentScalarFieldEnum[]
+}
+
+/**
+ * Rider.legs
+ */
+export type Rider$legsArgs<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
+  /**
+   * Select specific fields to fetch from the ShipmentLeg
+   */
+  select?: Prisma.ShipmentLegSelect<ExtArgs> | null
+  /**
+   * Omit specific fields from the ShipmentLeg
+   */
+  omit?: Prisma.ShipmentLegOmit<ExtArgs> | null
+  /**
+   * Choose, which related nodes to fetch as well
+   */
+  include?: Prisma.ShipmentLegInclude<ExtArgs> | null
+  where?: Prisma.ShipmentLegWhereInput
+  orderBy?: Prisma.ShipmentLegOrderByWithRelationInput | Prisma.ShipmentLegOrderByWithRelationInput[]
+  cursor?: Prisma.ShipmentLegWhereUniqueInput
+  take?: number
+  skip?: number
+  distinct?: Prisma.ShipmentLegScalarFieldEnum | Prisma.ShipmentLegScalarFieldEnum[]
 }
 
 /**

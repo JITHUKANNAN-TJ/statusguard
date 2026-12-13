@@ -20,10 +20,10 @@ const MONTHS = [
 ];
 
 const STATUS_COLORS: Record<string, string> = {
-  DELIVERED: "#10b981",
+  DELIVERED: "#059669",
   OUT_FOR_DELIVERY: "#f59e0b",
-  IN_TRANSIT: "#6366f1",
-  UNDELIVERED: "#f43f5e",
+  IN_TRANSIT: "#2c5480",
+  UNDELIVERED: "#dc2626",
   RETURNED: "#64748b",
 };
 
@@ -31,7 +31,6 @@ const EXCEPTION_LABELS: Record<string, string> = {
   OUT_OF_GEOFENCE: "Geofence",
   TIMESTAMP_ANOMALY: "Timestamp",
   IMPOSSIBLE_VELOCITY: "Velocity",
-  CUSTOMER_MISMATCH: "Mismatch",
   MISSING_POD: "No POD",
   SUSPICIOUS_PATTERN: "Pattern",
   MANUAL_FLAG: "Manual",
@@ -173,7 +172,7 @@ async function AnalyticsContent() {
     .map((g) => ({
       name: g.status.replace(/_/g, " "),
       value: g._count._all,
-      color: STATUS_COLORS[g.status] ?? "#6366f1",
+      color: STATUS_COLORS[g.status] ?? "#2c5480",
     }))
     .sort((a, b) => b.value - a.value);
 
@@ -192,15 +191,15 @@ async function AnalyticsContent() {
           label={`Scans · ${DAYS} days`}
           value={recentEvents.length}
           hint={`${blocked7} blocked in the window`}
-          accent="text-indigo-600"
-          icon={<CheckCircle className="h-5 w-5 text-indigo-500" />}
+          accent="text-brand-600"
+          icon={<CheckCircle className="h-5 w-5 text-brand-500" />}
         />
         <StatCard
           label="Block rate"
           value={`${blockRate}%`}
           hint="All-time share of rejected scans"
-          accent="text-rose-600"
-          icon={<XCircle className="h-5 w-5 text-rose-500" />}
+          accent="text-red-600"
+          icon={<XCircle className="h-5 w-5 text-red-500" />}
         />
         <StatCard
           label="Avg anomaly score"

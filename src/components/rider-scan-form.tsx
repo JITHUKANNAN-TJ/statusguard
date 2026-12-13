@@ -2,6 +2,7 @@
 
 import { useState } from "react";
 import { Camera, CheckCircle, MapPin, XCircle } from "@/components/icons";
+import PhotoCapture from "@/components/photo-capture";
 import type {
   GpsState,
   RiderShipment,
@@ -22,7 +23,8 @@ export default function SubmitForm({
   onSubmitted: () => void;
 }) {
   const [gps, setGps] = useState<GpsState>({ phase: "idle" });
-  const [hasPhoto, setHasPhoto] = useState(false);
+  const [photoUrl, setPhotoUrl] = useState<string | null>(null);
+  const [photoBusy, setPhotoBusy] = useState(false);
   const [otp, setOtp] = useState("");
   const [notes, setNotes] = useState("");
   const [busy, setBusy] = useState(false);
@@ -79,6 +81,10 @@ export default function SubmitForm({
       setError("Capture your location first.");
       return;
     }
+    if (photoBusy) {
+      setError("Wait for the photo to finish uploading.");
+      return;
+    }
     setBusy(true);
     setError(null);
     setResult(null);
@@ -93,7 +99,8 @@ export default function SubmitForm({
           longitude: Number(gps.lng.toFixed(6)),
           timestamp: new Date().toISOString(),
           deviceFingerprint: fingerprint ?? undefined,
-          hasPhoto,
+          hasPhoto: Boolean(photoUrl),
+          photoUrl: photoUrl ?? undefined,
           otp: otp || undefined,
           notes: notes || undefined,
         }),
@@ -169,7 +176,7 @@ export default function SubmitForm({
           <button
             type="button"
             onClick={() => simulate("far")}
-            className="rounded-lg bg-rose-100 px-2.5 py-1.5 text-xs font-semibold text-rose-700 hover:bg-rose-200"
+            className="rounded-lg bg-red-100 px-2.5 py-1.5 text-xs font-semibold text-red-700 hover:bg-red-200"
           >
             Simulate: 2.4 km away
           </button>
@@ -179,18 +186,12 @@ export default function SubmitForm({
       {/* POD + OTP */}
       <div className="mt-4 grid gap-4 sm:grid-cols-2">
         <div>
-          <p className="text-sm font-medium text-slate-700">Photo proof</p>
-          <label className="mt-1.5 flex cursor-pointer items-center gap-2.5 rounded-lg border border-slate-300 bg-white px-3.5 py-2.5 text-sm text-slate-600 shadow-sm hover:bg-slate-50">
-            <Camera className="h-4.5 w-4.5 text-slate-400" />
-            {hasPhoto ? "Photo attached ✓" : "Attach delivery photo"}
-            <input
-              type="file"
-              accept="image/*"
-              capture="environment"
-              className="hidden"
-              onChange={(e) => setHasPhoto((e.target.files?.length ?? 0) > 0)}
-            />
-          </label>
+          <PhotoCapture
+            value={photoUrl}
+            onChange={setPhotoUrl}
+            onBusyChange={setPhotoBusy}
+            disabled={busy}
+          />
         </div>
         <div>
           <label
@@ -206,14 +207,26 @@ export default function SubmitForm({
             value={otp}
             onChange={(e) => setOtp(e.target.value.replace(/\D/g, "").slice(0, 6))}
             placeholder="6-digit code"
-            className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm tracking-widest focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+            className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 font-mono text-sm tracking-widest focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
           />
           <p className="mt-1.5 text-xs text-slate-400">
-            Code shown to the consignee
-            <span className="mx-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-600">
-              {shipment.otp}
-            </span>
-            <span className="font-medium text-amber-600">· demo</span>
+            {shipment.orderNumber ? (
+              <>
+                Sent to the consignee for{" "}
+                <span className="font-mono text-slate-600">
+                  {shipment.orderNumber}
+                </span>{" "}
+                by SMS or WhatsApp. Ask them to read it out.
+              </>
+            ) : (
+              <>
+                Code shown to the consignee
+                <span className="mx-1 rounded bg-slate-100 px-1.5 py-0.5 font-mono text-slate-600">
+                  {shipment.otp}
+                </span>
+                <span className="font-medium text-amber-600">· demo</span>
+              </>
+            )}
           </p>
         </div>
       </div>
@@ -227,12 +240,12 @@ export default function SubmitForm({
           value={notes}
           onChange={(e) => setNotes(e.target.value.slice(0, 500))}
           placeholder="e.g. handed to security desk"
-          className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-emerald-500 focus:outline-none focus:ring-2 focus:ring-emerald-500/20"
+          className="mt-1.5 w-full rounded-lg border border-slate-300 px-3.5 py-2.5 text-sm focus:border-brand-500 focus:outline-none focus:ring-2 focus:ring-brand-500/20"
         />
       </div>
 
       {error && (
-        <p role="alert" className="mt-4 rounded-lg bg-rose-50 px-3.5 py-2.5 text-sm text-rose-700">
+        <p role="alert" className="mt-4 rounded-lg bg-red-50 px-3.5 py-2.5 text-sm text-red-700">
           {error}
         </p>
       )}
@@ -242,15 +255,15 @@ export default function SubmitForm({
         <button
           type="button"
           onClick={() => submit("DELIVERED")}
-          disabled={busy}
-          className="rounded-lg bg-emerald-600 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-emerald-500 disabled:opacity-60"
+          disabled={busy || photoBusy}
+          className="rounded-lg bg-brand-700 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-brand-800 disabled:opacity-60"
         >
           {busy ? "Validating…" : "Mark delivered"}
         </button>
         <button
           type="button"
           onClick={() => submit("UNDELIVERED")}
-          disabled={busy}
+          disabled={busy || photoBusy}
           className="rounded-lg bg-amber-500 px-4 py-2.5 text-sm font-semibold text-white shadow-sm hover:bg-amber-400 disabled:opacity-60"
         >
           Undelivered attempt
@@ -258,7 +271,7 @@ export default function SubmitForm({
         <button
           type="button"
           onClick={() => submit("OUT_FOR_DELIVERY")}
-          disabled={busy}
+          disabled={busy || photoBusy}
           className="rounded-lg border border-slate-300 bg-white px-4 py-2.5 text-sm font-semibold text-slate-700 shadow-sm hover:bg-slate-50 disabled:opacity-60"
         >
           Out for delivery
@@ -290,11 +303,11 @@ function ResultPanel({ result }: { result: ScanResult }) {
             icon: <Camera className="h-6 w-6 text-amber-600" />,
           }
         : {
-            border: "border-rose-200",
-            bg: "bg-rose-50",
-            text: "text-rose-800",
+            border: "border-red-200",
+            bg: "bg-red-50",
+            text: "text-red-800",
             title: "Update blocked",
-            icon: <XCircle className="h-6 w-6 text-rose-600" />,
+            icon: <XCircle className="h-6 w-6 text-red-600" />,
           };
 
   return (
@@ -322,7 +335,7 @@ function ResultPanel({ result }: { result: ScanResult }) {
               <CheckCircle className="mt-0.5 h-4 w-4 shrink-0 text-emerald-500" />
             ) : (
               <XCircle
-                className={`mt-0.5 h-4 w-4 shrink-0 ${check.severity === "block" ? "text-rose-500" : "text-amber-500"}`}
+                className={`mt-0.5 h-4 w-4 shrink-0 ${check.severity === "block" ? "text-red-500" : "text-amber-500"}`}
               />
             )}
             <div className="min-w-0">

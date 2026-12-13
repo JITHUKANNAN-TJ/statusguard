@@ -37,16 +37,16 @@ export interface NamedValue {
 }
 
 const VERDICT_COLORS = {
-  ACCEPTED: "#10b981",
+  ACCEPTED: "#059669",
   REVIEW: "#f59e0b",
-  BLOCKED: "#e11d48",
+  BLOCKED: "#dc2626",
 };
 
 const AXIS_TICK = { fontSize: 11, fill: "#64748b" as const };
 
 const TOOLTIP_STYLE = {
-  borderRadius: 12,
-  border: "1px solid #e2e8f0",
+  borderRadius: 8,
+  border: "1px solid #e5e7eb",
   fontSize: 12,
   boxShadow: "0 8px 24px -12px rgba(15, 23, 42, 0.25)",
 };
@@ -144,7 +144,7 @@ export default function ChartsPanel({
                 paddingAngle={3}
               >
                 {statuses.map((entry) => (
-                  <Cell key={entry.name} fill={entry.color ?? "#6366f1"} />
+                  <Cell key={entry.name} fill={entry.color ?? "#2c5480"} />
                 ))}
               </Pie>
               <Tooltip contentStyle={TOOLTIP_STYLE} />
@@ -173,7 +173,7 @@ export default function ChartsPanel({
             />
             <YAxis tick={AXIS_TICK} axisLine={false} tickLine={false} allowDecimals={false} />
             <Tooltip cursor={{ fill: "#f1f5f9" }} contentStyle={TOOLTIP_STYLE} />
-            <Bar dataKey="value" fill="#6366f1" radius={[4, 4, 0, 0]} />
+            <Bar dataKey="value" fill="#2c5480" radius={[4, 4, 0, 0]} />
           </BarChart>
         </ResponsiveContainer>
       </ChartCard>

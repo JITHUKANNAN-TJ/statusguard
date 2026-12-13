@@ -113,8 +113,8 @@ async function OverviewContent() {
           label="Blocked scans"
           value={blockedEvents}
           hint="False updates prevented pre-acceptance"
-          accent="text-rose-600"
-          icon={<XCircle className="h-5 w-5 text-rose-500" />}
+          accent="text-red-600"
+          icon={<XCircle className="h-5 w-5 text-red-500" />}
         />
         <StatCard
           label="Held for review"
@@ -127,8 +127,8 @@ async function OverviewContent() {
           label="Open exceptions"
           value={openExceptions}
           hint={`${delivered} of ${totalShipments} shipments delivered`}
-          accent="text-indigo-600"
-          icon={<ShieldCheck className="h-5 w-5 text-indigo-500" />}
+          accent="text-brand-600"
+          icon={<ShieldCheck className="h-5 w-5 text-brand-500" />}
         />
       </div>
 
@@ -164,7 +164,7 @@ async function OverviewContent() {
             <h2 className="font-semibold text-slate-900">Priority exceptions</h2>
             <Link
               href="/user/exceptions"
-              className="text-sm font-medium text-indigo-600 hover:text-indigo-500"
+              className="text-sm font-medium text-brand-600 hover:text-brand-500"
             >
               View all →
             </Link>

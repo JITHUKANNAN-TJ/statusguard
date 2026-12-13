@@ -13,17 +13,17 @@ import {
 import type { MapEvent, MapShipment } from "./map-view";
 
 const STATUS_COLORS: Record<string, string> = {
-  DELIVERED: "#10b981",
+  DELIVERED: "#059669",
   OUT_FOR_DELIVERY: "#f59e0b",
-  IN_TRANSIT: "#6366f1",
-  UNDELIVERED: "#f43f5e",
+  IN_TRANSIT: "#2c5480",
+  UNDELIVERED: "#dc2626",
   RETURNED: "#64748b",
 };
 
 const VERDICT_COLORS: Record<string, string> = {
-  ACCEPTED: "#10b981",
+  ACCEPTED: "#059669",
   REVIEW: "#f59e0b",
-  BLOCKED: "#e11d48",
+  BLOCKED: "#dc2626",
 };
 
 /**
@@ -92,7 +92,7 @@ export default function LeafletMap({
           center={[s.latitude, s.longitude]}
           radius={100}
           pathOptions={{
-            color: STATUS_COLORS[s.status] ?? "#6366f1",
+            color: STATUS_COLORS[s.status] ?? "#2c5480",
             weight: 1.5,
             fillOpacity: 0.08,
             opacity: 0.85,
@@ -113,7 +113,7 @@ export default function LeafletMap({
         <Marker
           key={s.id}
           position={[s.latitude, s.longitude]}
-          icon={pinIcon(STATUS_COLORS[s.status] ?? "#6366f1")}
+          icon={pinIcon(STATUS_COLORS[s.status] ?? "#2c5480")}
         >
           <Popup>
             <strong>{s.trackingId}</strong>

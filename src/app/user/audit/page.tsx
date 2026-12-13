@@ -72,7 +72,7 @@ async function AuditList() {
                   <span
                     className={`rounded-md px-2 py-0.5 font-mono text-xs font-semibold ${
                       log.action.includes("BLOCKED")
-                        ? "bg-rose-50 text-rose-700"
+                        ? "bg-red-50 text-red-700"
                         : log.action.includes("FAILED")
                           ? "bg-amber-50 text-amber-700"
                           : log.action.includes("ACCEPTED")

@@ -34,7 +34,6 @@ export type WhatsAppMessageMinAggregateOutputType = {
   kind: string | null
   body: string | null
   metaMessageId: string | null
-  response: string | null
   createdAt: Date | null
 }
 
@@ -46,7 +45,6 @@ export type WhatsAppMessageMaxAggregateOutputType = {
   kind: string | null
   body: string | null
   metaMessageId: string | null
-  response: string | null
   createdAt: Date | null
 }
 
@@ -58,7 +56,6 @@ export type WhatsAppMessageCountAggregateOutputType = {
   kind: number
   body: number
   metaMessageId: number
-  response: number
   createdAt: number
   _all: number
 }
@@ -72,7 +69,6 @@ export type WhatsAppMessageMinAggregateInputType = {
   kind?: true
   body?: true
   metaMessageId?: true
-  response?: true
   createdAt?: true
 }
 
@@ -84,7 +80,6 @@ export type WhatsAppMessageMaxAggregateInputType = {
   kind?: true
   body?: true
   metaMessageId?: true
-  response?: true
   createdAt?: true
 }
 
@@ -96,7 +91,6 @@ export type WhatsAppMessageCountAggregateInputType = {
   kind?: true
   body?: true
   metaMessageId?: true
-  response?: true
   createdAt?: true
   _all?: true
 }
@@ -181,7 +175,6 @@ export type WhatsAppMessageGroupByOutputType = {
   kind: string
   body: string
   metaMessageId: string | null
-  response: string | null
   createdAt: Date
   _count: WhatsAppMessageCountAggregateOutputType | null
   _min: WhatsAppMessageMinAggregateOutputType | null
@@ -214,7 +207,6 @@ export type WhatsAppMessageWhereInput = {
   kind?: Prisma.StringFilter<"WhatsAppMessage"> | string
   body?: Prisma.StringFilter<"WhatsAppMessage"> | string
   metaMessageId?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
-  response?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"WhatsAppMessage"> | Date | string
   shipment?: Prisma.XOR<Prisma.ShipmentNullableScalarRelationFilter, Prisma.ShipmentWhereInput> | null
 }
@@ -227,7 +219,6 @@ export type WhatsAppMessageOrderByWithRelationInput = {
   kind?: Prisma.SortOrder
   body?: Prisma.SortOrder
   metaMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
-  response?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   shipment?: Prisma.ShipmentOrderByWithRelationInput
 }
@@ -243,7 +234,6 @@ export type WhatsAppMessageWhereUniqueInput = Prisma.AtLeast<{
   kind?: Prisma.StringFilter<"WhatsAppMessage"> | string
   body?: Prisma.StringFilter<"WhatsAppMessage"> | string
   metaMessageId?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
-  response?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"WhatsAppMessage"> | Date | string
   shipment?: Prisma.XOR<Prisma.ShipmentNullableScalarRelationFilter, Prisma.ShipmentWhereInput> | null
 }, "id">
@@ -256,7 +246,6 @@ export type WhatsAppMessageOrderByWithAggregationInput = {
   kind?: Prisma.SortOrder
   body?: Prisma.SortOrder
   metaMessageId?: Prisma.SortOrderInput | Prisma.SortOrder
-  response?: Prisma.SortOrderInput | Prisma.SortOrder
   createdAt?: Prisma.SortOrder
   _count?: Prisma.WhatsAppMessageCountOrderByAggregateInput
   _max?: Prisma.WhatsAppMessageMaxOrderByAggregateInput
@@ -274,7 +263,6 @@ export type WhatsAppMessageScalarWhereWithAggregatesInput = {
   kind?: Prisma.StringWithAggregatesFilter<"WhatsAppMessage"> | string
   body?: Prisma.StringWithAggregatesFilter<"WhatsAppMessage"> | string
   metaMessageId?: Prisma.StringNullableWithAggregatesFilter<"WhatsAppMessage"> | string | null
-  response?: Prisma.StringNullableWithAggregatesFilter<"WhatsAppMessage"> | string | null
   createdAt?: Prisma.DateTimeWithAggregatesFilter<"WhatsAppMessage"> | Date | string
 }
 
@@ -285,7 +273,6 @@ export type WhatsAppMessageCreateInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
   shipment?: Prisma.ShipmentCreateNestedOneWithoutWhatsappMessagesInput
 }
@@ -298,7 +285,6 @@ export type WhatsAppMessageUncheckedCreateInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
 }
 
@@ -309,7 +295,6 @@ export type WhatsAppMessageUpdateInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
   shipment?: Prisma.ShipmentUpdateOneWithoutWhatsappMessagesNestedInput
 }
@@ -322,7 +307,6 @@ export type WhatsAppMessageUncheckedUpdateInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -334,7 +318,6 @@ export type WhatsAppMessageCreateManyInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
 }
 
@@ -345,7 +328,6 @@ export type WhatsAppMessageUpdateManyMutationInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -357,7 +339,6 @@ export type WhatsAppMessageUncheckedUpdateManyInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -379,7 +360,6 @@ export type WhatsAppMessageCountOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   body?: Prisma.SortOrder
   metaMessageId?: Prisma.SortOrder
-  response?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -391,7 +371,6 @@ export type WhatsAppMessageMaxOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   body?: Prisma.SortOrder
   metaMessageId?: Prisma.SortOrder
-  response?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -403,7 +382,6 @@ export type WhatsAppMessageMinOrderByAggregateInput = {
   kind?: Prisma.SortOrder
   body?: Prisma.SortOrder
   metaMessageId?: Prisma.SortOrder
-  response?: Prisma.SortOrder
   createdAt?: Prisma.SortOrder
 }
 
@@ -456,7 +434,6 @@ export type WhatsAppMessageCreateWithoutShipmentInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
 }
 
@@ -467,7 +444,6 @@ export type WhatsAppMessageUncheckedCreateWithoutShipmentInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
 }
 
@@ -507,7 +483,6 @@ export type WhatsAppMessageScalarWhereInput = {
   kind?: Prisma.StringFilter<"WhatsAppMessage"> | string
   body?: Prisma.StringFilter<"WhatsAppMessage"> | string
   metaMessageId?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
-  response?: Prisma.StringNullableFilter<"WhatsAppMessage"> | string | null
   createdAt?: Prisma.DateTimeFilter<"WhatsAppMessage"> | Date | string
 }
 
@@ -518,7 +493,6 @@ export type WhatsAppMessageCreateManyShipmentInput = {
   kind: string
   body: string
   metaMessageId?: string | null
-  response?: string | null
   createdAt?: Date | string
 }
 
@@ -529,7 +503,6 @@ export type WhatsAppMessageUpdateWithoutShipmentInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -540,7 +513,6 @@ export type WhatsAppMessageUncheckedUpdateWithoutShipmentInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -551,7 +523,6 @@ export type WhatsAppMessageUncheckedUpdateManyWithoutShipmentInput = {
   kind?: Prisma.StringFieldUpdateOperationsInput | string
   body?: Prisma.StringFieldUpdateOperationsInput | string
   metaMessageId?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
-  response?: Prisma.NullableStringFieldUpdateOperationsInput | string | null
   createdAt?: Prisma.DateTimeFieldUpdateOperationsInput | Date | string
 }
 
@@ -565,7 +536,6 @@ export type WhatsAppMessageSelect<ExtArgs extends runtime.Types.Extensions.Inter
   kind?: boolean
   body?: boolean
   metaMessageId?: boolean
-  response?: boolean
   createdAt?: boolean
   shipment?: boolean | Prisma.WhatsAppMessage$shipmentArgs<ExtArgs>
 }, ExtArgs["result"]["whatsAppMessage"]>
@@ -578,7 +548,6 @@ export type WhatsAppMessageSelectCreateManyAndReturn<ExtArgs extends runtime.Typ
   kind?: boolean
   body?: boolean
   metaMessageId?: boolean
-  response?: boolean
   createdAt?: boolean
   shipment?: boolean | Prisma.WhatsAppMessage$shipmentArgs<ExtArgs>
 }, ExtArgs["result"]["whatsAppMessage"]>
@@ -591,7 +560,6 @@ export type WhatsAppMessageSelectUpdateManyAndReturn<ExtArgs extends runtime.Typ
   kind?: boolean
   body?: boolean
   metaMessageId?: boolean
-  response?: boolean
   createdAt?: boolean
   shipment?: boolean | Prisma.WhatsAppMessage$shipmentArgs<ExtArgs>
 }, ExtArgs["result"]["whatsAppMessage"]>
@@ -604,11 +572,10 @@ export type WhatsAppMessageSelectScalar = {
   kind?: boolean
   body?: boolean
   metaMessageId?: boolean
-  response?: boolean
   createdAt?: boolean
 }
 
-export type WhatsAppMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "shipmentId" | "phone" | "direction" | "kind" | "body" | "metaMessageId" | "response" | "createdAt", ExtArgs["result"]["whatsAppMessage"]>
+export type WhatsAppMessageOmit<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = runtime.Types.Extensions.GetOmit<"id" | "shipmentId" | "phone" | "direction" | "kind" | "body" | "metaMessageId" | "createdAt", ExtArgs["result"]["whatsAppMessage"]>
 export type WhatsAppMessageInclude<ExtArgs extends runtime.Types.Extensions.InternalArgs = runtime.Types.Extensions.DefaultArgs> = {
   shipment?: boolean | Prisma.WhatsAppMessage$shipmentArgs<ExtArgs>
 }
@@ -644,10 +611,6 @@ export type $WhatsAppMessagePayload<ExtArgs extends runtime.Types.Extensions.Int
      * Meta's message id (`wamid.…`) — used to drop webhook redeliveries.
      */
     metaMessageId: string | null
-    /**
-     * Parsed confirmation when an inbound reply maps to a known response.
-     */
-    response: string | null
     createdAt: Date
   }, ExtArgs["result"]["whatsAppMessage"]>
   composites: {}
@@ -1080,7 +1043,6 @@ export interface WhatsAppMessageFieldRefs {
   readonly kind: Prisma.FieldRef<"WhatsAppMessage", 'String'>
   readonly body: Prisma.FieldRef<"WhatsAppMessage", 'String'>
   readonly metaMessageId: Prisma.FieldRef<"WhatsAppMessage", 'String'>
-  readonly response: Prisma.FieldRef<"WhatsAppMessage", 'String'>
   readonly createdAt: Prisma.FieldRef<"WhatsAppMessage", 'DateTime'>
 }
     

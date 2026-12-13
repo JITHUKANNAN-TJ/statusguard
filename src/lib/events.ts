@@ -2,7 +2,7 @@
  * In-process pub/sub bus for real-time updates.
  *
  * The ops console subscribes via Server-Sent Events (`/api/events`);
- * API routes publish verdicts, exceptions and confirmations here.
+ * API routes publish verdicts, exceptions and order-chain updates here.
  *
  * Single-node only — for a multi-node deployment swap this module for
  * Redis pub/sub while keeping the same `publish` / `subscribe` interface.
@@ -31,11 +31,18 @@ export type RealtimeEvent =
       at: string;
     }
   | {
-      kind: "confirmation";
-      id: string;
-      trackingId: string;
-      response: string;
-      mismatch: boolean;
+      kind: "order";
+      action:
+        | "placed"
+        | "risk_hold"
+        | "released"
+        | "advanced"
+        | "delivered"
+        | "exception";
+      orderId: string;
+      orderNumber: string;
+      riskLevel: "LOW" | "MEDIUM" | "HIGH";
+      detail: string;
       at: string;
     };
 

@@ -3,7 +3,7 @@ import { subscribe, type RealtimeEvent } from "@/lib/events";
 /**
  * Server-Sent Events stream consumed by the ops console's live feed.
  * One connection per open console tab; pushes status verdicts, new
- * exceptions and customer confirmations the moment they happen.
+ * exceptions and order-chain updates the moment they happen.
  */
 export async function GET(request: Request) {
   const encoder = new TextEncoder();

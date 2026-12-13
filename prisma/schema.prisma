@@ -12,6 +12,36 @@ enum Role {
   RIDER
 }
 
+enum ChainRole {
+  SUPPLIER
+  INTERMEDIARY
+}
+
+enum OrderStatus {
+  PLACED
+  PREFLIGHT_HOLD
+  DISPATCHED
+  AT_INTERMEDIARY
+  OUT_FOR_DELIVERY
+  DELIVERED
+  CANCELLED
+}
+
+enum RiskLevel {
+  LOW
+  MEDIUM
+  HIGH
+}
+
+enum LegStatus {
+  PENDING
+  IN_TRANSIT
+  ARRIVED
+  HANDED_OVER
+  DELIVERED
+  EXCEPTION
+}
+
 enum StatusType {
   IN_TRANSIT
   OUT_FOR_DELIVERY
@@ -30,7 +60,6 @@ enum ExceptionType {
   OUT_OF_GEOFENCE
   TIMESTAMP_ANOMALY
   IMPOSSIBLE_VELOCITY
-  CUSTOMER_MISMATCH
   MISSING_POD
   SUSPICIOUS_PATTERN
   MANUAL_FLAG
@@ -81,6 +110,7 @@ model Rider {
   statusEvents     StatusEvent[]
   locationPings    LocationPing[]
   assignedShipments Shipment[]
+  legs             ShipmentLeg[]
 }
 
 model Shipment {
@@ -96,13 +126,18 @@ model Shipment {
   status        StatusType @default(IN_TRANSIT)
   otp           String
   otpVerified   Boolean   @default(false)
+  /// Last real OTP delivery attempt, for the customer tracking page.
+  otpSentAt     DateTime?
+  otpChannel    String?
+  otpError      String?
   assignedRiderId String?
   assignedRider   Rider?   @relation(fields: [assignedRiderId], references: [id])
   createdAt     DateTime  @default(now())
   updatedAt     DateTime  @updatedAt
   statusEvents  StatusEvent[]
   exceptions    Exception[]
-  confirmations CustomerConfirmation[]
+  aiRiskAnalyses AiRiskAnalysis[]
+  order         Order?
 }
 
 model StatusEvent {
@@ -135,16 +170,6 @@ model LocationPing {
   latitude  Float
   longitude Float
   timestamp DateTime @default(now())
-}
-
-model CustomerConfirmation {
-  id          String   @id @default(cuid())
-  shipmentId  String
-  shipment    Shipment @relation(fields: [shipmentId], references: [id], onDelete: Cascade)
-  channel     String   @default("WEB_CHAT")
-  response    String
-  agreed      Boolean
-  createdAt   DateTime @default(now())
 }
 
 model Exception {
@@ -193,10 +218,156 @@ model WhatsAppMessage {
   body          String
   /// Meta's message id (`wamid.…`) — used to drop webhook redeliveries.
   metaMessageId String?
-  /// Parsed confirmation when an inbound reply maps to a known response.
-  response      String?
   createdAt     DateTime  @default(now())
 
   @@index([phone, direction])
+  @@index([shipmentId, createdAt])
+}
+
+/* -------------------------------------------------------------------------
+   Marketplace order chain
+   Manufacturer/supplier → intermediary hub → last-mile associate → customer.
+   Every order carries a pre-flight risk assessment so address, stock and
+   capacity problems are caught *before* a dispatch is attempted.
+   ------------------------------------------------------------------------- */
+
+/// A seller in the chain: the main provider (SUPPLIER) or the intermediate
+/// distribution hub (INTERMEDIARY).
+model ChainPartner {
+  id        String    @id @default(cuid())
+  code      String    @unique
+  name      String
+  role      ChainRole
+  city      String
+  latitude  Float
+  longitude Float
+  pinHash   String
+  active    Boolean   @default(true)
+  createdAt DateTime  @default(now())
+  products          Product[]
+  supplierOrders    Order[]       @relation("OrderSupplier")
+  intermediaryOrders Order[]      @relation("OrderIntermediary")
+  legs              ShipmentLeg[]
+}
+
+model Product {
+  id          String       @id @default(cuid())
+  sku         String       @unique
+  name        String
+  description String
+  category    String
+  priceCents  Int
+  stock       Int          @default(25)
+  fragile     Boolean      @default(false)
+  active      Boolean      @default(true)
+  createdAt   DateTime     @default(now())
+  supplierId  String
+  supplier    ChainPartner @relation(fields: [supplierId], references: [id])
+  items       OrderItem[]
+}
+
+model Order {
+  id            String    @id @default(cuid())
+  orderNumber   String    @unique
+  customerName  String
+  customerPhone String
+  address       String
+  landmark      String?
+  city          String
+  pincode       String
+  latitude      Float
+  longitude     Float
+  status        OrderStatus @default(PLACED)
+  totalCents    Int
+  riskScore     Int       @default(0)
+  riskLevel     RiskLevel @default(LOW)
+  /// JSON array of pre-flight findings (`RiskFlag[]`).
+  riskFlags     String    @default("[]")
+  preflightAck  Boolean   @default(false)
+  preflightNote String?
+  placedAt      DateTime  @default(now())
+  promisedAt    DateTime
+  deliveredAt   DateTime?
+  supplierId    String
+  supplier      ChainPartner @relation("OrderSupplier", fields: [supplierId], references: [id])
+  intermediaryId String
+  intermediary  ChainPartner @relation("OrderIntermediary", fields: [intermediaryId], references: [id])
+  shipmentId    String?   @unique
+  shipment      Shipment? @relation(fields: [shipmentId], references: [id])
+  items         OrderItem[]
+  legs          ShipmentLeg[]
+  events        OrderEvent[]
+  aiRiskAnalyses AiRiskAnalysis[]
+}
+
+model OrderItem {
+  id             String  @id @default(cuid())
+  orderId        String
+  order          Order   @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  productId      String
+  product        Product @relation(fields: [productId], references: [id])
+  quantity       Int
+  unitPriceCents Int
+}
+
+model ShipmentLeg {
+  id         String      @id @default(cuid())
+  orderId    String
+  order      Order       @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  seq        Int
+  carrier    String
+  fromLabel  String
+  toLabel    String
+  status     LegStatus   @default(PENDING)
+  partnerId  String?
+  partner    ChainPartner? @relation(fields: [partnerId], references: [id])
+  riderId    String?
+  rider      Rider?      @relation(fields: [riderId], references: [id])
+  departedAt DateTime?
+  arrivedAt  DateTime?
+  etaAt      DateTime?
+  note       String?
+
+  @@unique([orderId, seq])
+}
+
+model OrderEvent {
+  id        String   @id @default(cuid())
+  orderId   String
+  order     Order    @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  /// ORDER_PLACED | PREFLIGHT_HOLD | PREFLIGHT_RELEASED | LEG_DISPATCHED |
+  /// LEG_ARRIVED | HANDED_OVER | DELIVERED | DELIVERY_EXCEPTION
+  type      String
+  title     String
+  detail    String?
+  actor     String
+  createdAt DateTime @default(now())
+
+  @@index([orderId, createdAt])
+}
+
+/// A local-LLM risk proposal for an order's live delivery track.
+/// Advisory only: it never changes order status, holds or exceptions.
+model AiRiskAnalysis {
+  id               String    @id @default(cuid())
+  orderId          String
+  order            Order     @relation(fields: [orderId], references: [id], onDelete: Cascade)
+  shipmentId       String?
+  shipment         Shipment? @relation(fields: [shipmentId], references: [id], onDelete: SetNull)
+  riskScore        Int
+  riskLevel        RiskLevel
+  confidence       Int
+  deliveryOutlook  String
+  summary          String
+  /// JSON array of evidence signals.
+  signals          String    @default("[]")
+  /// JSON array of recommended actions.
+  recommendations  String    @default("[]")
+  model            String
+  promptVersion    String
+  latencyMs        Int
+  createdAt        DateTime  @default(now())
+
+  @@index([orderId, createdAt])
   @@index([shipmentId, createdAt])
 }

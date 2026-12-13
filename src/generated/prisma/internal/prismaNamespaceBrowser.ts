@@ -57,10 +57,16 @@ export const ModelName = {
   Shipment: 'Shipment',
   StatusEvent: 'StatusEvent',
   LocationPing: 'LocationPing',
-  CustomerConfirmation: 'CustomerConfirmation',
   Exception: 'Exception',
   AuditLog: 'AuditLog',
-  WhatsAppMessage: 'WhatsAppMessage'
+  WhatsAppMessage: 'WhatsAppMessage',
+  ChainPartner: 'ChainPartner',
+  Product: 'Product',
+  Order: 'Order',
+  OrderItem: 'OrderItem',
+  ShipmentLeg: 'ShipmentLeg',
+  OrderEvent: 'OrderEvent',
+  AiRiskAnalysis: 'AiRiskAnalysis'
 } as const
 
 export type ModelName = (typeof ModelName)[keyof typeof ModelName]
@@ -127,6 +133,9 @@ export const ShipmentScalarFieldEnum = {
   status: 'status',
   otp: 'otp',
   otpVerified: 'otpVerified',
+  otpSentAt: 'otpSentAt',
+  otpChannel: 'otpChannel',
+  otpError: 'otpError',
   assignedRiderId: 'assignedRiderId',
   createdAt: 'createdAt',
   updatedAt: 'updatedAt'
@@ -166,18 +175,6 @@ export const LocationPingScalarFieldEnum = {
 } as const
 
 export type LocationPingScalarFieldEnum = (typeof LocationPingScalarFieldEnum)[keyof typeof LocationPingScalarFieldEnum]
-
-
-export const CustomerConfirmationScalarFieldEnum = {
-  id: 'id',
-  shipmentId: 'shipmentId',
-  channel: 'channel',
-  response: 'response',
-  agreed: 'agreed',
-  createdAt: 'createdAt'
-} as const
-
-export type CustomerConfirmationScalarFieldEnum = (typeof CustomerConfirmationScalarFieldEnum)[keyof typeof CustomerConfirmationScalarFieldEnum]
 
 
 export const ExceptionScalarFieldEnum = {
@@ -220,11 +217,135 @@ export const WhatsAppMessageScalarFieldEnum = {
   kind: 'kind',
   body: 'body',
   metaMessageId: 'metaMessageId',
-  response: 'response',
   createdAt: 'createdAt'
 } as const
 
 export type WhatsAppMessageScalarFieldEnum = (typeof WhatsAppMessageScalarFieldEnum)[keyof typeof WhatsAppMessageScalarFieldEnum]
+
+
+export const ChainPartnerScalarFieldEnum = {
+  id: 'id',
+  code: 'code',
+  name: 'name',
+  role: 'role',
+  city: 'city',
+  latitude: 'latitude',
+  longitude: 'longitude',
+  pinHash: 'pinHash',
+  active: 'active',
+  createdAt: 'createdAt'
+} as const
+
+export type ChainPartnerScalarFieldEnum = (typeof ChainPartnerScalarFieldEnum)[keyof typeof ChainPartnerScalarFieldEnum]
+
+
+export const ProductScalarFieldEnum = {
+  id: 'id',
+  sku: 'sku',
+  name: 'name',
+  description: 'description',
+  category: 'category',
+  priceCents: 'priceCents',
+  stock: 'stock',
+  fragile: 'fragile',
+  active: 'active',
+  createdAt: 'createdAt',
+  supplierId: 'supplierId'
+} as const
+
+export type ProductScalarFieldEnum = (typeof ProductScalarFieldEnum)[keyof typeof ProductScalarFieldEnum]
+
+
+export const OrderScalarFieldEnum = {
+  id: 'id',
+  orderNumber: 'orderNumber',
+  customerName: 'customerName',
+  customerPhone: 'customerPhone',
+  address: 'address',
+  landmark: 'landmark',
+  city: 'city',
+  pincode: 'pincode',
+  latitude: 'latitude',
+  longitude: 'longitude',
+  status: 'status',
+  totalCents: 'totalCents',
+  riskScore: 'riskScore',
+  riskLevel: 'riskLevel',
+  riskFlags: 'riskFlags',
+  preflightAck: 'preflightAck',
+  preflightNote: 'preflightNote',
+  placedAt: 'placedAt',
+  promisedAt: 'promisedAt',
+  deliveredAt: 'deliveredAt',
+  supplierId: 'supplierId',
+  intermediaryId: 'intermediaryId',
+  shipmentId: 'shipmentId'
+} as const
+
+export type OrderScalarFieldEnum = (typeof OrderScalarFieldEnum)[keyof typeof OrderScalarFieldEnum]
+
+
+export const OrderItemScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  productId: 'productId',
+  quantity: 'quantity',
+  unitPriceCents: 'unitPriceCents'
+} as const
+
+export type OrderItemScalarFieldEnum = (typeof OrderItemScalarFieldEnum)[keyof typeof OrderItemScalarFieldEnum]
+
+
+export const ShipmentLegScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  seq: 'seq',
+  carrier: 'carrier',
+  fromLabel: 'fromLabel',
+  toLabel: 'toLabel',
+  status: 'status',
+  partnerId: 'partnerId',
+  riderId: 'riderId',
+  departedAt: 'departedAt',
+  arrivedAt: 'arrivedAt',
+  etaAt: 'etaAt',
+  note: 'note'
+} as const
+
+export type ShipmentLegScalarFieldEnum = (typeof ShipmentLegScalarFieldEnum)[keyof typeof ShipmentLegScalarFieldEnum]
+
+
+export const OrderEventScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  type: 'type',
+  title: 'title',
+  detail: 'detail',
+  actor: 'actor',
+  createdAt: 'createdAt'
+} as const
+
+export type OrderEventScalarFieldEnum = (typeof OrderEventScalarFieldEnum)[keyof typeof OrderEventScalarFieldEnum]
+
+
+export const AiRiskAnalysisScalarFieldEnum = {
+  id: 'id',
+  orderId: 'orderId',
+  shipmentId: 'shipmentId',
+  riskScore: 'riskScore',
+  riskLevel: 'riskLevel',
+  confidence: 'confidence',
+  deliveryOutlook: 'deliveryOutlook',
+  summary: 'summary',
+  signals: 'signals',
+  recommendations: 'recommendations',
+  model: 'model',
+  promptVersion: 'promptVersion',
+  latencyMs: 'latencyMs',
+  createdAt: 'createdAt'
+} as const
+
+export type AiRiskAnalysisScalarFieldEnum = (typeof AiRiskAnalysisScalarFieldEnum)[keyof typeof AiRiskAnalysisScalarFieldEnum]
 
 
 export const SortOrder = {

@@ -11,3 +11,10 @@ export function formatDateTime(value: Date | string): string {
   const date = typeof value === "string" ? new Date(value) : value;
   return formatter.format(date);
 }
+
+/** Indian-rupee presentation from integer paise. */
+export function formatMoney(cents: number): string {
+  return `₹${(cents / 100).toLocaleString("en-IN", {
+    maximumFractionDigits: 0,
+  })}`;
+}

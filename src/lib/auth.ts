@@ -134,6 +134,52 @@ export async function destroyRiderSession() {
   jar.delete(RIDER_COOKIE);
 }
 
+/* ----------------------------- Partner sessions ---------------------------- */
+
+const PARTNER_COOKIE = "sg_partner";
+
+/**
+ * Same stateless HMAC scheme as the rider portal, scoped to a marketplace
+ * partner (supplier or intermediary hub). Opaque to the client; the payload is
+ * `<partnerId>.<expiryMs>` plus an HMAC signature.
+ */
+export async function createPartnerSession(partnerId: string) {
+  const expiry = Date.now() + SESSION_TTL_MS;
+  const payload = `${partnerId}.${expiry}`;
+  const token = `${payload}.${hmac(payload)}`;
+
+  const jar = await cookies();
+  jar.set(PARTNER_COOKIE, token, {
+    ...cookieOptions,
+    maxAge: SESSION_TTL_MS / 1000,
+  });
+}
+
+export async function getPartnerSession() {
+  const jar = await cookies();
+  const token = jar.get(PARTNER_COOKIE)?.value;
+  if (!token) return null;
+
+  const parts = token.split(".");
+  if (parts.length !== 3) return null;
+  const [partnerId, expiryStr, signature] = parts;
+  const payload = `${partnerId}.${expiryStr}`;
+
+  if (!safeEqual(signature, hmac(payload))) return null;
+  if (Number(expiryStr) < Date.now()) return null;
+
+  const partner = await prisma.chainPartner.findUnique({
+    where: { id: partnerId },
+  });
+  if (!partner || !partner.active) return null;
+  return partner;
+}
+
+export async function destroyPartnerSession() {
+  const jar = await cookies();
+  jar.delete(PARTNER_COOKIE);
+}
+
 /* -------------------------------- Utilities -------------------------------- */
 
 export function getClientIp(request: Request): string {

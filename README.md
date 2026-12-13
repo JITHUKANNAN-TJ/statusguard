@@ -1,13 +1,18 @@
 # StatusGuard — Verified Delivery Status
 
-**Eliminating wrong status codes at the source.**
+**Eliminating wrong status codes at the source — from storefront to doorstep.**
 
 StatusGuard is a delivery-status integrity platform that eliminates wrong
-status codes at the source. Instead of trusting an
-associate's tap, every status update is pushed through a **validation pipeline
-before it is applied**. Updates that fail are not silently written — they are
-held for review or blocked outright, raised as an exception, and streamed
-instantly to an operations console.
+status codes at the source. Instead of trusting an associate's tap, every status
+update is pushed through a **validation pipeline before it is applied**. Updates
+that fail are not silently written — they are held for review or blocked
+outright, raised as an exception, and streamed instantly to an operations
+console.
+
+It also ships a complete marketplace flow: a public customer orders from the
+catalog, the **main provider** dispatches, an **intermediate hub** receives and
+hands over, and the last-mile associate closes the chain with a **real
+delivery OTP** sent by SMS or WhatsApp.
 
 ```
 Rider taps "Delivered"
@@ -28,7 +33,7 @@ ACCEPTED    REVIEW         BLOCKED
    └──────────┴──────┬───────┘
                      ▼
         Live SSE feed → Ops console
-        Customer chatbot confirmation
+        Order chain: supplier → hub → last-mile → customer OTP
         Audit trail + analytics
 ```
 
@@ -39,6 +44,7 @@ ACCEPTED    REVIEW         BLOCKED
 - [Why this exists](#why-this-exists)
 - [Quick start](#quick-start)
 - [Demo credentials](#demo-credentials)
+- [Marketplace flow](#marketplace-flow)
 - [The validation pipeline](#the-validation-pipeline)
 - [Architecture](#architecture)
 - [Routes and roles](#routes-and-roles)
@@ -109,15 +115,49 @@ npm start
 
 ## Demo credentials
 
-| Role | URL | Credentials |
-|---|---|---|
-| Operations admin | `/login` | `admin` / `StatusGuard@2026` |
-| Rider (associate) | `/rider` | `BD-1001` … `BD-1005` / PIN `1234` |
-| Customer | `/confirm/<trackingId>` | no login — shareable link |
+All demo accounts, seeded orders and the full walkthrough live in
+**[docs/DEMO.md](docs/DEMO.md)** — operations admin, five riders, the main
+provider (`SUP-01`) and the intermediate hub (`HUB-01`).
 
-Suggested demo riders: **BD-1005** (low reliability score, blocked-scan demo)
-and **BD-1001** (clean happy-path demo). The OTP for each shipment is shown as
-a demo hint inside the rider console.
+---
+
+## Marketplace flow
+
+The chain is a first-class data model (`ChainPartner`, `Product`, `Order`,
+`OrderItem`, `ShipmentLeg`, `OrderEvent`), not a demo script:
+
+```
+Public customer        Main provider          Intermediate hub        Last-mile
+   /store         →       /partner        →       /partner        →      /rider
+   order placed         dispatch leg 1         receive + handover       OTP scan
+        │                    │                       │                     │
+        └────────────────────┴───────────────────────┴─────────────────────┘
+                                      │
+                              /track/<orderNumber>
+                         live chain, risk panel, OTP
+```
+
+1. **Order** — the customer builds a cart at `/store` and checks delivery risk
+   (`POST /api/orders/preview`) before placing it (`POST /api/orders`).
+2. **Pre-flight** — address, PIN/city consistency, landmark, order value and
+   parcel profile are scored (`src/lib/risk.ts`). `HIGH` (≥ 50) creates the
+   order as `PREFLIGHT_HOLD`; the supplier cannot dispatch until operations
+   releases it with a note (`POST /api/orders/[id]/release`).
+3. **Dispatch** — the main provider signs in at `/partner` and dispatches. The
+   supplier leg is marked in transit and the order becomes `DISPATCHED`.
+4. **Hub** — the intermediate provider receives the parcel
+   (`AT_INTERMEDIARY`) and hands it to the last-mile associate.
+5. **Last mile** — the handover assigns the rider, sets `OUT_FOR_DELIVERY` and
+   triggers OTP delivery. The rider closes the chain through the same
+   validation pipeline as every other shipment; a matching OTP is required.
+6. **Tracking** — `/track/<orderNumber>` shows the chain, live activity, the
+   pre-flight findings and the delivery code. The code is revealed while the
+   parcel is out for delivery, so a carrier outage never blocks the handover.
+
+OTP delivery tries **SMS first, then WhatsApp**, and stores the outcome on the
+shipment (`otpChannel`, `otpSentAt`, `otpError`). The customer can resend from
+the tracking page (`POST /api/track/[orderNumber]/otp`). Order-linked shipments
+never expose the OTP to the rider; legacy seeded shipments keep their demo hint.
 
 ---
 
@@ -164,9 +204,11 @@ operators can rank the queue:
 ```mermaid
 flowchart TB
     subgraph Clients
+        S[Storefront<br/>/store]
+        T[Customer tracking<br/>/track]
+        PT[Partner portal<br/>/partner]
         R[Rider portal<br/>/rider]
         A[Ops console<br/>/user]
-        C[Customer chatbot<br/>/confirm/trackingId]
     end
 
     subgraph Next["Next.js 16 (App Router)"]
@@ -177,6 +219,9 @@ flowchart TB
 
     subgraph Core["Validation core"]
         P[pipeline.ts<br/>pure function]
+        RK[risk.ts<br/>pre-flight checks]
+        OR[orders.ts<br/>chain transitions]
+        OT[otp.ts<br/>SMS → WhatsApp]
         SC[schemas.ts<br/>Zod]
         AU[audit.ts]
     end
@@ -186,10 +231,15 @@ flowchart TB
         BUS[(in-process<br/>pub/sub bus)]
     end
 
+    S -- "POST /api/orders\n/preview" --> API
+    PT -- "POST /api/partner/action" --> API
     R -- "POST /api/status" --> API
-    C -- "POST /api/confirm" --> API
-    A -- "PATCH /api/exceptions/:id" --> API
-    API --> SC --> P
+    A -- "release / exceptions" --> API
+    API --> SC
+    API --> RK
+    API --> OR
+    API --> P
+    OR --> OT
     P -->|verdict| API
     API --> DB
     API --> AU
@@ -211,8 +261,13 @@ Leaflet / react-leaflet · Zod 4 · bcryptjs.
 | Route | Role | Notes |
 |---|---|---|
 | `/` | public | Product overview |
+| `/store` | public | Catalog, cart and pre-flight checkout |
+| `/track` | public | Order-number lookup |
+| `/track/[orderNumber]` | public | Live chain, risk panel and delivery OTP |
+| `/partner` | partner | Supplier / hub sign-in, dispatch, receive and handover |
 | `/login` | public | User sign-in (operations console) |
 | `/user` | admin | Overview: KPIs, live Leaflet map, priority exceptions |
+| `/user/orders` | admin | Marketplace order queue, pre-flight holds and detail |
 | `/user/exceptions` | admin | Severity-ranked queue — resolve / escalate / note |
 | `/user/shipments` | admin | Search, filter, per-shipment status timeline |
 | `/user/analytics` | admin | 7-day verdict trend, associate performance, status mix, exception causes |
@@ -221,11 +276,11 @@ Leaflet / react-leaflet · Zod 4 · bcryptjs.
 | `/rider/scan/[id]` | rider | Doorstep scan — GPS capture, photo/OTP, 7-check verdict |
 | `/rider/history` | rider | Personal scan history with verdicts, distance and anomaly |
 | `/rider/profile` | rider | Identity, reliability score, enrolled device, sign-out |
-| `/confirm/[trackingId]` | customer | WhatsApp-style confirmation chatbot |
 
 Admin routes are protected by a server-side guard (`src/lib/guards.ts`) that
-redirects to `/login`; rider access is gated by an HMAC-signed cookie. Legacy
-`/admin` URLs redirect to `/user`.
+redirects to `/login`; rider access is gated by an HMAC-signed cookie; partner
+access uses an HMAC-signed partner cookie verified server-side. Legacy `/admin`
+URLs redirect to `/user`.
 
 ---
 
@@ -236,10 +291,16 @@ redirects to `/login`; rider access is gated by an HMAC-signed cookie. Legacy
 | `POST` | `/api/auth/login` | — | 5 / 5 min / IP | Admin sign-in (bcrypt) |
 | `POST` | `/api/auth/logout` | session | — | Revoke session |
 | `POST` | `/api/auth/rider-login` | — | 5 / 5 min / IP | Rider sign-in (PIN) |
+| `POST` | `/api/orders/preview` | — | 40 / 5 min / IP | Pre-flight risk preview before checkout |
+| `POST` | `/api/orders` | — | 8 / 10 min / IP | Place a marketplace order |
+| `POST` | `/api/orders/[id]/release` | admin | — | Release a HIGH-risk pre-flight hold (audited) |
+| `POST` | `/api/partner/login` | — | 8 / 5 min / IP | Supplier / hub sign-in (code + PIN) |
+| `POST` | `/api/partner/logout` | partner | — | End the partner session |
+| `POST` | `/api/partner/action` | partner | 30 / min / partner | Dispatch, receive or hand over a leg |
 | `POST` | `/api/status` | rider | 30 / min / rider | Run the pipeline, persist verdict |
 | `GET` | `/api/rider/shipments` | rider | — | Assigned shipments for the console |
 | `GET` | `/api/rider/events` | rider | — | Rider's own scan history (verdicts) |
-| `POST` | `/api/confirm` | — | 10 / 5 min / IP | Customer confirmation + mismatch detection |
+| `POST` | `/api/track/[orderNumber]/otp` | — | 3 / 10 min / IP | Resend the delivery OTP (SMS → WhatsApp) |
 | `PATCH` | `/api/exceptions/[id]` | admin | — | resolve / escalate / note (audited) |
 | `GET` | `/api/events` | — | — | SSE stream of live events |
 
@@ -273,7 +334,7 @@ and — for `/api/status` — the rider's updated `reliabilityScore`.
 ## Real-time design
 
 `src/lib/events.ts` is a tiny in-process pub/sub bus. API routes `publish()`
-on every verdict, exception and customer confirmation; `/api/events` exposes it
+on every verdict, exception and order-chain update; `/api/events` exposes it
 as Server-Sent Events (with a 25 s keep-alive comment to defeat proxy timeouts).
 
 The ops console's `LiveFeed` component:
@@ -301,10 +362,16 @@ returned in the response so the rider sees it drop immediately.
 |---|---|
 | `User` / `Session` | Admin accounts and hashed session tokens |
 | `Rider` | Associates, PIN hash, device fingerprint, **reliability score** |
+| `ChainPartner` | Main providers and intermediate hubs (`SUPPLIER` / `INTERMEDIARY`) |
+| `Product` | Storefront catalog with stock, price and fragility |
+| `Order` / `OrderItem` | Public orders, pre-flight risk and order lines |
+| `ShipmentLeg` | Supplier → hub → last-mile legs with owner, ETA and timestamps |
+| `OrderEvent` | Append-only order chain activity |
 | `Shipment` | Consignee, address, geofence centre, OTP, status |
 | `StatusEvent` | Every attempted update: GPS, distance, verdict, anomaly score, reason |
 | `Exception` | Held/blocked updates, severity, status, resolution |
-| `CustomerConfirmation` | Chatbot answers + mismatch flag |
+| `WhatsAppMessage` | Outbound OTP/handover messages and inbound reply log |
+| `AiRiskAnalysis` | Optional local-LLM advisory analysis (never changes status) |
 | `LocationPing` | Rider GPS trail |
 | `AuditLog` | Append-only actor/action/entity/before/after/IP log |
 
@@ -354,6 +421,56 @@ Environment variables (see `.env.example`):
   attestation (Play Integrity / App Attest) instead of a stored string.
 - **OTP is generated and stored in clear text** for demo visibility; hash it
   in production.
+- **The tracking page reveals the OTP while the parcel is out for delivery** as
+  a deliberate demo fallback. A production deployment would gate the reveal
+  behind customer authentication.
+- **AI risk analysis is optional and advisory** — it runs against a local
+  Ollama model when `OLLAMA_BASE_URL` is reachable and degrades to the
+  deterministic rule engine otherwise. It never changes order status, holds or
+  exceptions.
+
+### Ollama setup
+
+1. Install and start Ollama on your machine:
+   - Download from <https://ollama.com> and follow the installer.
+   - Start the daemon: `ollama serve` (on macOS/Linux) or ensure the service is running on Windows.
+
+2. Pull the default model:
+   ```bash
+   ollama pull llama3.2
+   ```
+   The app defaults to `llama3.2` (3B parameters). You can override the model
+   with the `OLLAMA_MODEL` environment variable.
+
+3. Configure environment variables (see `.env.example`):
+   - `OLLAMA_BASE_URL` — base URL of the Ollama HTTP API (default: `http://127.0.0.1:11434`).
+   - `OLLAMA_MODEL` — model name to use (default: `llama3.2`).
+   - `OLLAMA_TIMEOUT_MS` — per‑chat timeout in milliseconds (default: `60000`).
+   - `AI_RISK_ENABLED` — set to `false` to disable the AI panel and endpoint entirely (useful on Vercel or other platforms without a local Ollama instance).
+
+4. Verify the health endpoint works:
+   ```bash
+   curl http://127.0.0.1:11434/api/tags
+   ```
+   You should see a list of installed models including `llama3.2`.
+
+#### Advisory-only guarantee
+
+The AI output is **never** written back to the database, nor does it auto-block,
+release holds, or mutate any order status. The deterministic rule engine and
+pipeline verdicts remain the authoritative source. The AI panel displays its
+analysis alongside the rule-engine baseline so ops can compare, but only the
+baseline can trigger status changes.
+
+#### Vercel / Docker caveats
+
+- On Vercel (or any serverless platform) a local Ollama instance is not
+  available. Set `AI_RISK_ENABLED=false` in your production environment so the
+  AI panel gracefully shows the rule-based baseline only.
+- If running inside Docker, mount the Ollama host socket or expose the Ollama
+  port (`11434`) from the host machine. The `OLLAMA_BASE_URL` should point at
+  the host, not the container localhost, unless Ollama is running inside the
+  container too.
 - **No automated test suite yet** — the pipeline is a pure function by design
   so it can be covered first.
 - **`next dev` quirk:** React gates streamed-`Suspense` hydration on
@@ -373,19 +490,29 @@ prisma/
   seed.ts                # demo data + 7-day event history
 src/
   app/
-    user/                # user portal (overview, exceptions, shipments, analytics, audit)
-    api/                 # route handlers (auth, status, confirm, exceptions, events)
-    confirm/[id]/        # customer chatbot
+    store/               # public catalog and pre-flight checkout
+    track/               # public order lookup and live chain tracking
+    partner/             # supplier / hub portal
+    user/                # ops portal (overview, orders, exceptions, shipments, analytics, audit)
+    api/                 # route handlers (auth, orders, partner, status, track, exceptions, events)
     rider/               # rider portal (home, scan, history, profile)
     login/               # console sign-in
-  components/            # UI, charts, map, live feed, exception cards, rider portal
+  components/            # UI, storefront, tracking, partner console, rider portal
   lib/
     pipeline.ts          # ★ the validation pipeline (pure)
+    risk.ts              # pre-flight order risk scoring
+    orders.ts            # order placement + chain transitions
+    otp.ts               # SMS → WhatsApp OTP delivery
+    catalog.ts           # serviceable cities, suppliers, products
+    order-status.ts      # order/leg labels and progress steps
     geo.ts               # haversine + geofence bands
     schemas.ts           # Zod request schemas
-    auth.ts / guards.ts  # sessions, HMAC rider cookies, route guards
+    auth.ts / guards.ts  # admin, rider and partner sessions
     events.ts            # pub/sub bus feeding the SSE endpoint
     ratelimit.ts         # fixed-window limiter
     audit.ts             # audit writer
-docs/DEMO.md             # 5-minute demo script
+    whatsapp.ts          # SMS / WhatsApp transport and signatures
+docs/
+  DEMO.md                # 7-minute demo script
+  WHATSAPP.md            # SMS / WhatsApp OTP setup
 ```
